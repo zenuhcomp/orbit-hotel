@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Inquiry: {{ msg.subject }}{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            {{ msg.subject }}
+            <span class="badge badge-{{ msg.status|lower }}">{{ msg.get_status_display }}</span>
+        </h1>
+        <p class="page-subtitle">Received on {{ msg.created_at|date:"F j, Y, g:i a" }}</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'inquiry_list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> All Inquiries</a>
+        <a href="mailto:{{ msg.email }}?subject=Re: {{ msg.subject }}" class="btn btn-primary"><i class="fa-solid fa-reply"></i> Reply via Email</a>
+    </div>
+</div>
+
+<div class="dashboard-columns">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-message" style="color: var(--brand);"></i> Message Body</h2>
+            </div>
+            <p style="font-size: 1rem; color: var(--text-primary); line-height: 1.7; white-space: pre-wrap;">
+                {{ msg.message }}
+            </p>
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-user" style="color: var(--brand);"></i> Sender Details</h2>
+            </div>
+            <p style="font-size: 1.1rem; font-weight: 700;">{{ msg.name }}</p>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
+                <i class="fa-solid fa-envelope"></i> <a href="mailto:{{ msg.email }}">{{ msg.email }}</a><br>
+                {% if msg.phone %}
+                <i class="fa-solid fa-phone"></i> {{ msg.phone }}<br>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

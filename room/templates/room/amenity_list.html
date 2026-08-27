@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Amenities & Facilities{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Room Amenities & Facilities</h1>
+        <p class="page-subtitle">Manage feature add-ons and complimentary perks available in hotel rooms.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'room_list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Rooms</a>
+        <a href="{% url 'amenity_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Amenity</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Amenity Name</th>
+                <th>Icon</th>
+                <th>Add-On Price (per night)</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in amenities %}
+            <tr>
+                <td><strong>{{ a.name }}</strong></td>
+                <td><i class="fa-solid fa-{{ a.icon|default:'star' }}"></i> <code>{{ a.icon }}</code></td>
+                <td>
+                    {% if a.price > 0 %}
+                    <strong style="color: var(--brand);">${{ a.price }} / night</strong>
+                    {% else %}
+                    <span class="badge badge-available">Complimentary ($0.00)</span>
+                    {% endif %}
+                </td>
+                <td>{{ a.description|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No amenities registered yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

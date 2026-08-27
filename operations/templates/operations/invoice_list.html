@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoices & Billing{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Billing & Guest Invoices</h1>
+        <p class="page-subtitle">Track hotel revenue, room charges, taxes, and payment settlements.</p>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" style="display: flex; width: 100%; gap: 1rem; flex-wrap: wrap;">
+        <div class="filter-group">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search invoice # or guest name...">
+        </div>
+        <div class="filter-group">
+            <select name="status">
+                <option value="">All Payment Statuses</option>
+                {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+        {% if search_query or selected_status %}
+        <a href="{% url 'invoice_list' %}" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Invoice #</th>
+                <th>Guest</th>
+                <th>Room</th>
+                <th>Issue Date</th>
+                <th>Total Bill</th>
+                <th>Paid Amount</th>
+                <th>Balance Due</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for inv in invoices %}
+            <tr>
+                <td><strong><a href="{% url 'invoice_detail' inv.id %}">{{ inv.invoice_number }}</a></strong></td>
+                <td><a href="{% url 'guest_detail' inv.guest.id %}"><strong>{{ inv.guest.get_full_name }}</strong></a></td>
+                <td>Room {{ inv.reservation.room.room_number }}</td>
+                <td>{{ inv.issue_date|date:"M d, Y" }}</td>
+                <td><strong>${{ inv.total_amount }}</strong></td>
+                <td style="color: var(--success);">${{ inv.paid_amount }}</td>
+                <td style="color: {% if inv.balance_due > 0 %}var(--danger){% else %}var(--success){% endif %}; font-weight: 700;">
+                    ${{ inv.balance_due }}
+                </td>
+                <td><span class="badge badge-{{ inv.status|lower }}">{{ inv.get_status_display }}</span></td>
+                <td>
+                    <div style="display: flex; gap: 0.35rem;">
+                        <a href="{% url 'invoice_detail' inv.id %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-eye"></i> Details</a>
+                        <a href="{% url 'invoice_print' inv.id %}" target="_blank" class="btn btn-secondary btn-sm"><i class="fa-solid fa-print"></i> Print</a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No invoices found matching filters.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

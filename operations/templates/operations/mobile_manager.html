@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}General Manager Mobile Portal{% endblock %}
+
+{% block content %}
+<div class="content-container" style="max-width: 600px; padding: 1rem;">
+    <!-- Manager Mobile Header -->
+    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 1.25rem; border-radius: var(--radius-lg); margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-md);">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div style="width: 40px; height: 40px; border-radius: 50%; background: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                <i class="fa-solid fa-user-tie"></i>
+            </div>
+            <div>
+                <h2 style="font-size: 1.1rem; font-weight: 800; margin: 0; color: #fff;">GM Executive Hub</h2>
+                <div style="font-size: 0.75rem; color: #94a3b8;">Autonomous Approvals & Live Pulse</div>
+            </div>
+        </div>
+        <span class="badge badge-primary">Manager PWA</span>
+    </div>
+
+    <!-- Live Occupancy Card -->
+    <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid var(--brand);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Hotel Occupancy Today</div>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--brand);">{{ occ_rate }}%</div>
+            </div>
+            <div style="text-align: right; font-size: 0.85rem; color: var(--text-secondary);">
+                <div><strong>{{ occupied_rooms }}</strong> Occupied</div>
+                <div><strong>{{ total_rooms }}</strong> Total Rooms</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1-Click AI Approvals -->
+    <div style="margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem;"><i class="fa-solid fa-wand-magic-sparkles" style="color: var(--brand);"></i> AI Approval Requests</h3>
+        
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for action in pending_approvals %}
+            <div class="card" style="padding: 1rem; border-left: 4px solid var(--warning);">
+                <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">
+                    {{ action.agent.get_agent_type_display }}
+                </div>
+                <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0.25rem 0;">{{ action.proposed_action_title }}</h4>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.75rem;">{{ action.reasoning_summary|truncatechars:90 }}</p>
+
+                <div style="display: flex; gap: 0.5rem;">
+                    <form action="{% url 'ai_action_approve' action.id %}" method="post" style="flex: 1;">
+                        {% csrf_token %}
+                        <input type="hidden" name="decision" value="approve">
+                        <button type="submit" class="btn btn-primary btn-sm" style="width: 100%; padding: 0.5rem; font-weight: 700;">
+                            <i class="fa-solid fa-check"></i> Approve
+                        </button>
+                    </form>
+                    <form action="{% url 'ai_action_approve' action.id %}" method="post" style="flex: 1;">
+                        {% csrf_token %}
+                        <input type="hidden" name="decision" value="reject">
+                        <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%; padding: 0.5rem;">
+                            Reject
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div class="card" style="text-align: center; padding: 1.5rem; color: var(--text-muted); font-size: 0.85rem;">
+                <i class="fa-solid fa-circle-check" style="color: var(--success); font-size: 1.5rem; margin-bottom: 0.25rem;"></i>
+                <div>No pending approval requests.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

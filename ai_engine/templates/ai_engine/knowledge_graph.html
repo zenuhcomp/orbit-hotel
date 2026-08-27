@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Hospitality Knowledge Graph Explorer{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            <span class="badge badge-primary"><i class="fa-solid fa-diagram-project"></i> SEMANTIC ENTITY GRAPH</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">Hospitality Knowledge Graph</h1>
+            <p style="color: var(--text-secondary);">Multi-hop entity relations connecting Guests, Stays, Rooms, Assets, Staff, and Operational Tasks.</p>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+            <span class="badge badge-secondary" style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">Nodes: <strong>{{ stats.total_nodes }}</strong></span>
+            <span class="badge badge-secondary" style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">Links: <strong>{{ stats.total_links }}</strong></span>
+        </div>
+    </div>
+
+    <!-- Interactive Graph Container -->
+    <div class="card" style="padding: 0; overflow: hidden; height: 650px; position: relative; background: #0f172a; border: 1px solid #334155;">
+        
+        <!-- Controls overlay -->
+        <div style="position: absolute; top: 1rem; left: 1rem; z-index: 10; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); color: #fff;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 0.5rem;">Entity Legend</div>
+            <div style="display: flex; gap: 0.75rem; font-size: 0.8rem; flex-wrap: wrap;">
+                <span style="color: #60a5fa;"><i class="fa-solid fa-circle"></i> Room</span>
+                <span style="color: #f59e0b;"><i class="fa-solid fa-circle"></i> Guest</span>
+                <span style="color: #10b981;"><i class="fa-solid fa-circle"></i> Reservation</span>
+                <span style="color: #a855f7;"><i class="fa-solid fa-circle"></i> Task/Maint</span>
+                <span style="color: #ec4899;"><i class="fa-solid fa-circle"></i> Staff</span>
+            </div>
+        </div>
+
+        <!-- Canvas Container -->
+        <canvas id="kgCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
+
+        <!-- Node Inspector Modal Overlay (Dynamic on click) -->
+        <div id="nodeInspector" style="display: none; position: absolute; bottom: 1rem; right: 1rem; width: 320px; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(10px); color: #fff; padding: 1.25rem; border-radius: 12px; border: 1px solid #3b82f6; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                <span id="inspectCategory" class="badge badge-primary" style="font-size: 0.7rem;">ENTITY</span>
+                <button onclick="document.getElementById('nodeInspector').style.display='none'" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 1rem;">&times;</button>
+            </div>
+            <h4 id="inspectLabel" style="font-size: 1.1rem; font-weight: 700; margin: 0 0 0.5rem 0; color: #fff;">Entity Title</h4>
+            <div id="inspectDetails" style="font-size: 0.85rem; color: #cbd5e1; line-height: 1.6;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const graphData = {{ graph_data_json|safe }};
+
+const canvas = document.getElementById('kgCanvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+function resize() {
+    width = canvas.parentElement.clientWidth;
+    height = canvas.parentElement.clientHeight;
+    canvas.width = width;
+    canvas.height = height;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Category Color Map
+const categoryColors = {
+    'ROOM': '#3b82f6',
+    'GUEST': '#f59e0b',
+    'RESERVATION': '#10b981',
+    'TASK': '#8b5cf6',
+    'MAINTENANCE': '#ef4444',
+    'STAFF': '#ec4899',
+    'INVOICE': '#06b6d4',
+    'FLOOR': '#64748b'
+};
+
+// Initialize Nodes with 2D positions
+const nodeMap = {};
+graphData.nodes.forEach((n, idx) => {
+    const angle = (idx / graphData.nodes.length) * 2 * Math.PI;
+    const radius = Math.min(width, height) * 0.35 + (idx % 3) * 30;
+    n.x = width / 2 + Math.cos(angle) * radius + (Math.random() - 0.5) * 50;
+    n.y = height / 2 + Math.sin(angle) * radius + (Math.random() - 0.5) * 50;
+    n.vx = (Math.random() - 0.5) * 0.5;
+    n.vy = (Math.random() - 0.5) * 0.5;
+    nodeMap[n.id] = n;
+});
+
+// Simple Force Simulation
+function animate() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Draw Links
+    graphData.links.forEach(l => {
+        const source = nodeMap[l.source];
+        const target = nodeMap[l.target];
+        if (source && target) {
+            ctx.beginPath();
+            ctx.moveTo(source.x, source.y);
+            ctx.lineTo(target.x, target.y);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Draw relation label midway
+            const mx = (source.x + target.x) / 2;
+            const my = (source.y + target.y) / 2;
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+            ctx.font = '9px Plus Jakarta Sans, sans-serif';
+            ctx.fillText(l.relation, mx, my);
+        }
+    });
+
+    // Draw Nodes
+    graphData.nodes.forEach(n => {
+        // Nudge position slightly
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < 30 || n.x > width - 30) n.vx *= -1;
+        if (n.y < 30 || n.y > height - 30) n.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 16, 0, 2 * Math.PI);
+        ctx.fillStyle = categoryColors[n.category] || '#64748b';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Node text
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '10px Plus Jakarta Sans, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(n.label, n.x, n.y + 26);
+    });
+
+    requestAnimationFrame(animate);
+}
+animate();
+
+// Click Detection on Nodes
+canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    let selectedNode = null;
+    for (let n of graphData.nodes) {
+        const dist = Math.hypot(n.x - clickX, n.y - clickY);
+        if (dist <= 20) {
+            selectedNode = n;
+            break;
+        }
+    }
+
+    const inspector = document.getElementById('nodeInspector');
+    if (selectedNode) {
+        document.getElementById('inspectCategory').innerText = selectedNode.category;
+        document.getElementById('inspectLabel').innerText = selectedNode.label;
+        
+        let detailsHtml = '';
+        for (let [k, v] of Object.entries(selectedNode.details)) {
+            detailsHtml += `<div><strong style="color: #94a3b8;">${k}:</strong> ${v}</div>`;
+        }
+        document.getElementById('inspectDetails').innerHTML = detailsHtml || 'Connected entity in operational knowledge graph.';
+        inspector.style.display = 'block';
+    } else {
+        inspector.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

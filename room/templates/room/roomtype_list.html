@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Room Categories & Types{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Room Categories & Types</h1>
+        <p class="page-subtitle">Configure room categories, base pricing, capacities, and bed setups.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'room_list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Rooms</a>
+        <a href="{% url 'roomtype_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Category</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Category Name</th>
+                <th>Code</th>
+                <th>Base Nightly Rate</th>
+                <th>Bed Setup</th>
+                <th>Capacity</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in room_types %}
+            <tr>
+                <td><strong>{{ t.name }}</strong></td>
+                <td><span class="badge" style="background: var(--bg-surface-alt); color: var(--text-primary);">{{ t.code }}</span></td>
+                <td><strong style="color: var(--brand); font-size: 1.1rem;">${{ t.base_price }}</strong></td>
+                <td>{{ t.bed_type }}</td>
+                <td>{{ t.max_adults }} Adults, {{ t.max_children }} Children</td>
+                <td>{{ t.description|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No room types configured yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

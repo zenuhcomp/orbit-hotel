@@ -18,8 +18,8 @@ db.sqlite3
 # Ignore the local settings file
 local_settings.py
 
-# Ignore the Django migration history
-**/migrations/
+# Bytecode in migrations
+**/migrations/__pycache__/
 
 # Ignore the IDE configuration files
 .vscode/

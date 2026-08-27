@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Room {{ room.room_number }} Details{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            Room {{ room.room_number }}
+            <span class="badge badge-{{ room.status|lower }}">{{ room.get_status_display }}</span>
+        </h1>
+        <p class="page-subtitle">{{ room.room_type.name }} &bull; {{ room.floor.name|default:"General Level" }}</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'room_list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> All Rooms</a>
+        <a href="{% url 'room_edit' room.id %}" class="btn btn-secondary"><i class="fa-solid fa-pen"></i> Edit Room</a>
+        {% if room.status == 'AVAILABLE' %}
+        <a href="{% url 'reservation_create' %}?room_id={{ room.id }}" class="btn btn-primary"><i class="fa-solid fa-calendar-plus"></i> Book Room</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-columns">
+    <!-- Left Column: Room Specs & Active Bookings -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-sliders" style="color: var(--brand);"></i> Room Specifications</h2>
+                <span class="room-price">${{ room.price_per_night }} / night</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.25rem;">
+                <div>
+                    <label class="form-label">Category</label>
+                    <p style="font-weight: 700;">{{ room.room_type.name }}</p>
+                </div>
+                <div>
+                    <label class="form-label">Floor</label>
+                    <p style="font-weight: 700;">{{ room.floor.name|default:"Not Assigned" }}</p>
+                </div>
+                <div>
+                    <label class="form-label">Bed Setup</label>
+                    <p style="font-weight: 700;">{{ room.room_type.bed_type }}</p>
+                </div>
+                <div>
+                    <label class="form-label">Max Occupancy</label>
+                    <p style="font-weight: 700;">{{ room.capacity }} guests</p>
+                </div>
+            </div>
+
+            {% if room.description %}
+            <div style="margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color-subtle);">
+                <label class="form-label">Description</label>
+                <p style="color: var(--text-secondary); font-size: 0.95rem;">{{ room.description }}</p>
+            </div>
+            {% endif %}
+
+            <div style="margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color-subtle);">
+                <label class="form-label">Equipped Amenities & Features</label>
+                <div class="room-amenities">
+                    {% for a in room.amenities.all %}
+                    <span class="amenity-chip" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-{{ a.icon|default:'check' }}"></i> {{ a.name }}
+                        {% if a.price > 0 %}(+${{ a.price }}){% endif %}
+                    </span>
+                    {% empty %}
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">No special amenities attached.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Reservations for this room -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-calendar-days" style="color: var(--brand);"></i> Upcoming Reservations</h2>
+            </div>
+            {% if upcoming_reservations %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Guest</th>
+                            <th>Dates</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in upcoming_reservations %}
+                        <tr>
+                            <td>#{{ res.id }}</td>
+                            <td><strong><a href="{% url 'guest_detail' res.guest.id %}">{{ res.guest.get_full_name }}</a></strong></td>
+                            <td>{{ res.check_in_date|date:"M d" }} - {{ res.check_out_date|date:"M d, Y" }}</td>
+                            <td><span class="badge badge-{{ res.status|lower }}">{{ res.get_status_display }}</span></td>
+                            <td><a href="{% url 'reservation_detail' res.id %}" class="btn btn-secondary btn-sm">View</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No upcoming reservations scheduled for this room.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Housekeeping & Maintenance History -->
+    <div>
+        <!-- Housekeeping Status -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-broom" style="color: var(--warning);"></i> Housekeeping</h2>
+                <a href="{% url 'housekeeping_create' %}" class="btn btn-secondary btn-sm">+ Task</a>
+            </div>
+            {% if recent_housekeeping %}
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                {% for hk in recent_housekeeping %}
+                <div style="background: var(--bg-surface-alt); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.85rem;">
+                    <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                        <span>{{ hk.get_task_type_display }}</span>
+                        <span class="badge badge-{{ hk.status|lower }}">{{ hk.get_status_display }}</span>
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 0.25rem;">Scheduled: {{ hk.scheduled_date|date:"M d, Y" }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No recent housekeeping tasks.</p>
+            {% endif %}
+        </div>
+
+        <!-- Maintenance Status -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-wrench" style="color: var(--danger);"></i> Maintenance</h2>
+                <a href="{% url 'maintenance_create' %}" class="btn btn-secondary btn-sm">+ Issue</a>
+            </div>
+            {% if recent_maintenance %}
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                {% for mt in recent_maintenance %}
+                <div style="background: var(--bg-surface-alt); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.85rem;">
+                    <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                        <span>{{ mt.title }}</span>
+                        <span class="badge badge-{{ mt.status|lower }}">{{ mt.get_status_display }}</span>
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 0.25rem;">{{ mt.get_category_display }} &bull; Priority: {{ mt.priority }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No active maintenance tickets.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

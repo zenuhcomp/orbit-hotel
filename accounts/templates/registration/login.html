@@ -1,16 +1,39 @@
 {% extends "base.html" %}
 
-{% block title %}Login{% endblock title %}
+{% block title %}Staff Login{% endblock title %}
 
 {% block content %}
+<div class="form-card" style="max-width: 450px; margin: 3rem auto; padding: 2.5rem;">
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <i class="fa-solid fa-hotel" style="font-size: 2.5rem; color: var(--brand); margin-bottom: 0.5rem;"></i>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary);">HotelHub Staff Portal</h1>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">Sign in to access management and front-desk controls</p>
+    </div>
 
-<h1 class="titlex">Login</h1>
-<form method="post" action="{% url 'login' %}">
-    {% csrf_token %}
-    {{ form }}    
-    <input type="submit" value="login">  
-    <input type="hidden" name="next" value="{{ next }}">
-</form>
+    <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        
+        {% if form.errors %}
+        <div class="alert alert-error" style="font-size: 0.85rem; padding: 0.75rem;">
+            Invalid username or password. Please try again.
+        </div>
+        {% endif %}
 
+        <div class="form-group">
+            <label class="form-label" for="id_username">Username</label>
+            <input type="text" name="username" autofocus autocapitalize="none" autocomplete="username" maxlength="150" required id="id_username" class="form-control" placeholder="e.g. admin or staff ID">
+        </div>
 
+        <div class="form-group">
+            <label class="form-label" for="id_password">Password</label>
+            <input type="password" name="password" autocomplete="current-password" required id="id_password" class="form-control" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;">
+        </div>
+
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.75rem;">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In to System
+        </button>
+    </form>
+</div>
 {% endblock %}

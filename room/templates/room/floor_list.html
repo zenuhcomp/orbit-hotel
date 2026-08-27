@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Hotel Floors{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hotel Floors</h1>
+        <p class="page-subtitle">Configure building floors and room distribution levels.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'room_list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Rooms</a>
+        <a href="{% url 'floor_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Floor</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Floor #</th>
+                <th>Floor Name</th>
+                <th>Rooms Count</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for f in floors %}
+            <tr>
+                <td><strong>Floor {{ f.floor_number }}</strong></td>
+                <td><strong>{{ f.name }}</strong></td>
+                <td><span class="badge" style="background: var(--bg-surface-alt); color: var(--text-primary);">{{ f.rooms.count }} rooms</span></td>
+                <td>{{ f.description|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No floors registered yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

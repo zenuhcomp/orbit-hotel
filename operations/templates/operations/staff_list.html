@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Hotel Staff Directory{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hotel Staff & Operational Team</h1>
+        <p class="page-subtitle">Manage hotel staff profiles, department assignments, and operational permissions.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'staff_create' %}" class="btn btn-primary"><i class="fa-solid fa-user-plus"></i> Add Staff Profile</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Staff ID</th>
+                <th>Employee Name</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Phone</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for member in staff_members %}
+            <tr>
+                <td><strong>{{ member.staff_id }}</strong></td>
+                <td><strong>{{ member.user.get_full_name|default:member.user.username }}</strong></td>
+                <td><code>{{ member.user.username }}</code></td>
+                <td><span class="badge badge-paid">{{ member.get_role_display }}</span></td>
+                <td>{{ member.department }}</td>
+                <td>{{ member.phone_number|default:"-" }}</td>
+                <td>
+                    {% if member.is_active %}
+                    <span class="badge badge-available">Active</span>
+                    {% else %}
+                    <span class="badge badge-unpaid">Inactive</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No staff profiles created yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

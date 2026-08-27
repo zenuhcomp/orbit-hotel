@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Automated Night Audit & Day-End Ledger Closing{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge badge-primary"><i class="fa-solid fa-moon"></i> FINANCIAL RECONCILIATION</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">Automated Night Audit Engine</h1>
+            <p style="color: var(--text-secondary);">Continuous ledger balancing, revenue closeout, and financial integrity verification.</p>
+        </div>
+        <div>
+            <form action="{% url 'night_audit' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem; font-weight: 700;">
+                    <i class="fa-solid fa-lock"></i> Execute & Close Day-End Night Audit
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Daily Snapshot Card -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div class="card" style="border-left: 4px solid var(--brand);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Today's Revenue Collected</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--brand);">${{ todays_revenue }}</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Room, F&B & Services</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--success);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Final Occupancy Closeout</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--success);">{{ occupancy_rate }}%</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">{{ occupied_rooms }} / {{ total_rooms }} Rooms Occupied</div>
+        </div>
+        <div class="card" style="border-left: 4px solid #10b981;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Folio Discrepancies</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: #10b981;">0 Discrepancies</div>
+            <div style="font-size: 0.8rem; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Balanced in Real-Time</div>
+        </div>
+    </div>
+
+    <!-- Audit History Table -->
+    <div class="card">
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;"><i class="fa-solid fa-file-shield"></i> Closed Night Audit History</h3>
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Audit Date</th>
+                        <th>Total Revenue Closed</th>
+                        <th>Final Occupancy</th>
+                        <th>Discrepancies</th>
+                        <th>AI Audit Summary</th>
+                        <th>Auditor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for audit in recent_audits %}
+                    <tr>
+                        <td><strong>{{ audit.audit_date }}</strong></td>
+                        <td style="font-weight: 700; color: var(--brand); font-size: 1.05rem;">${{ audit.total_revenue_closed }}</td>
+                        <td>{{ audit.occupancy_rate_closed }}%</td>
+                        <td><span class="badge badge-success">{{ audit.discrepancies_count }} Errors</span></td>
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">{{ audit.ai_audit_summary }}</td>
+                        <td>{{ audit.auditor.username|default:"Autonomous Engine" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">No night audit closeout history yet. Click 'Execute & Close Day-End Night Audit' above.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

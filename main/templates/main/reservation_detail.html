@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking #{{ reservation.id }} Details{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            Reservation #{{ reservation.id }}
+            <span class="badge badge-{{ reservation.status|lower }}">{{ reservation.get_status_display }}</span>
+        </h1>
+        <p class="page-subtitle">Created on {{ reservation.created_at|date:"F j, Y, g:i a" }}</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'reservation_list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> All Bookings</a>
+        {% if reservation.status == 'CONFIRMED' %}
+        <a href="{% url 'reservation_edit' reservation.id %}" class="btn btn-secondary"><i class="fa-solid fa-pen-to-square"></i> Edit Booking</a>
+        {% endif %}
+        {% if reservation.invoice %}
+        <a href="{% url 'invoice_detail' reservation.invoice.id %}" class="btn btn-primary"><i class="fa-solid fa-file-invoice-dollar"></i> View Invoice</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-columns">
+    <!-- Left Column: Details & Workflows -->
+    <div>
+        <!-- Stay Information Card -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-bed" style="color: var(--brand);"></i> Stay Information</h2>
+                <span><strong>{{ reservation.get_nights }} Nights</strong></span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem;">
+                <div>
+                    <label class="form-label">Room Number</label>
+                    <p style="font-size: 1.1rem; font-weight: 700;">
+                        <a href="{% url 'room_detail' reservation.room.id %}">Room {{ reservation.room.room_number }}</a>
+                        <small style="color: var(--text-muted);">({{ reservation.room.room_type.name }})</small>
+                    </p>
+                </div>
+                <div>
+                    <label class="form-label">Check-In Date</label>
+                    <p style="font-size: 1.1rem; font-weight: 700;">{{ reservation.check_in_date|date:"l, M d, Y" }}</p>
+                </div>
+                <div>
+                    <label class="form-label">Check-Out Date</label>
+                    <p style="font-size: 1.1rem; font-weight: 700;">{{ reservation.check_out_date|date:"l, M d, Y" }}</p>
+                </div>
+                <div>
+                    <label class="form-label">Guests</label>
+                    <p style="font-size: 1.1rem; font-weight: 700;">{{ reservation.num_adults }} Adult{{ reservation.num_adults|pluralize }}, {{ reservation.num_children }} Child{{ reservation.num_children|pluralize:"ren" }}</p>
+                </div>
+            </div>
+
+            {% if reservation.special_requests %}
+            <div style="margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color-subtle);">
+                <label class="form-label">Special Requests</label>
+                <p style="background: var(--bg-surface-alt); padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.9rem;">
+                    {{ reservation.special_requests }}
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Operational Check-In / Check-Out Processing -->
+        {% if reservation.can_check_in %}
+        <div class="card" style="border: 2px solid var(--success);">
+            <div class="card-header">
+                <h2 class="card-title" style="color: var(--success);"><i class="fa-solid fa-key"></i> Guest Check-In Arrival</h2>
+                <span class="badge badge-available">Ready for Check-In</span>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                Process keycard issuance and advance deposit for guest arrival.
+            </p>
+            <form action="{% url 'checkin' reservation.id %}" method="post">
+                {% csrf_token %}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Keycard / Key Tag #</label>
+                        {{ check_in_form.keycard_number }}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Initial Advance Deposit ($)</label>
+                        {{ check_in_form.initial_deposit }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Arrival Notes</label>
+                    {{ check_in_form.notes }}
+                </div>
+                <button type="submit" class="btn btn-success"><i class="fa-solid fa-check"></i> Complete Check-In & Hand Keys</button>
+            </form>
+        </div>
+        {% elif reservation.can_check_out %}
+        <div class="card" style="border: 2px solid var(--warning);">
+            <div class="card-header">
+                <h2 class="card-title" style="color: var(--warning);"><i class="fa-solid fa-door-closed"></i> Guest Departure & Checkout</h2>
+                <span class="badge badge-occupied">Active Stay</span>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                Check-in was processed at {{ reservation.check_in_record.check_in_time|date:"M d, g:i a" }}. Proceed to settle bill and trigger room cleaning.
+            </p>
+            <form action="{% url 'checkout' reservation.id %}" method="post">
+                {% csrf_token %}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Actual Stay Days</label>
+                        <input type="number" name="actual_stay_days" value="{{ reservation.get_nights }}" min="1" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Damage / Incidentals ($)</label>
+                        {{ check_out_form.damage_incidentals }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Checkout Notes</label>
+                    {{ check_out_form.notes }}
+                </div>
+                <button type="submit" class="btn btn-danger"><i class="fa-solid fa-door-closed"></i> Complete Checkout & Mark Room for Cleaning</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Extra Services & Room Orders Section -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-bell-concierge" style="color: var(--brand);"></i> Room Service & Add-ons</h2>
+            </div>
+            {% if service_orders %}
+            <div class="table-responsive" style="margin-bottom: 1.5rem;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Service Item</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in service_orders %}
+                        <tr>
+                            <td><strong>{{ order.service.name }}</strong></td>
+                            <td>{{ order.quantity }}</td>
+                            <td>${{ order.unit_price }}</td>
+                            <td><strong>${{ order.total_price }}</strong></td>
+                            <td><span class="badge badge-paid">{{ order.get_status_display }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">No add-on services charged to this room yet.</p>
+            {% endif %}
+
+            <!-- Add Service Form -->
+            {% if reservation.status in 'CONFIRMED,CHECKED_IN' %}
+            <div style="background: var(--bg-surface-alt); padding: 1.25rem; border-radius: var(--radius-md);">
+                <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.75rem;">Charge New Service / Dining to Room</h3>
+                <form action="{% url 'service_order_create' reservation.id %}" method="post" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end;">
+                    {% csrf_token %}
+                    <div style="flex: 2; min-width: 180px;">
+                        <label class="form-label">Service</label>
+                        <select name="service" required>
+                            {% for s in services %}
+                            <option value="{{ s.id }}">{{ s.name }} (${{ s.price }} {{ s.get_unit_type_display }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="flex: 1; min-width: 80px;">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" name="quantity" value="1" min="1" required>
+                    </div>
+                    <div style="flex: 2; min-width: 160px;">
+                        <label class="form-label">Notes</label>
+                        <input type="text" name="notes" placeholder="e.g. Room delivery">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add Charge</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Guest Profile & Invoice Summary -->
+    <div>
+        <!-- Guest Profile Card -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-user" style="color: var(--brand);"></i> Guest Profile</h2>
+                <a href="{% url 'guest_detail' reservation.guest.id %}" class="btn btn-secondary btn-sm">Full Profile</a>
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">
+                    {{ reservation.guest.get_full_name }}
+                    {% if reservation.guest.vip_status %}
+                    <span class="badge badge-vip">VIP</span>
+                    {% endif %}
+                </h3>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
+                    <i class="fa-solid fa-envelope"></i> {{ reservation.guest.email }}<br>
+                    <i class="fa-solid fa-phone"></i> {{ reservation.guest.phone_number }}<br>
+                    <i class="fa-solid fa-id-card"></i> {{ reservation.guest.government_id }} ({{ reservation.guest.get_id_type_display }})
+                </p>
+            </div>
+        </div>
+
+        <!-- Invoice & Billing Snapshot -->
+        {% if reservation.invoice %}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-receipt" style="color: var(--brand);"></i> Invoice Summary</h2>
+                <span class="badge badge-{{ reservation.invoice.status|lower }}">{{ reservation.invoice.get_status_display }}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Room Charges ({{ reservation.get_nights }} nights)</span>
+                    <strong>${{ reservation.invoice.room_charges }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Amenities Add-ons</span>
+                    <strong>${{ reservation.invoice.amenities_charges }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Service Orders</span>
+                    <strong>${{ reservation.invoice.service_charges }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Tax ({{ reservation.invoice.tax_rate }}%)</span>
+                    <strong>${{ reservation.invoice.tax_amount }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 800; border-top: 1px solid var(--border-color); padding-top: 0.5rem; margin-top: 0.25rem;">
+                    <span>Total Amount</span>
+                    <span style="color: var(--brand);">${{ reservation.invoice.total_amount }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: var(--success);">
+                    <span>Amount Paid</span>
+                    <strong>${{ reservation.invoice.paid_amount }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: {% if reservation.invoice.balance_due > 0 %}var(--danger){% else %}var(--success){% endif %}; font-weight: 700;">
+                    <span>Balance Due</span>
+                    <strong>${{ reservation.invoice.balance_due }}</strong>
+                </div>
+            </div>
+            <div style="margin-top: 1.25rem;">
+                <a href="{% url 'invoice_detail' reservation.invoice.id %}" class="btn btn-primary btn-sm" style="width: 100%;"><i class="fa-solid fa-credit-card"></i> Settle Payment / View Invoice</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Cancellation Action -->
+        {% if reservation.status in 'CONFIRMED,PENDING' %}
+        <div class="card" style="border: 1px solid var(--danger-border); background: var(--danger-bg);">
+            <h3 style="font-size: 0.95rem; font-weight: 700; color: #991b1b; margin-bottom: 0.5rem;">Cancel Booking</h3>
+            <p style="font-size: 0.85rem; color: #7f1d1d; margin-bottom: 1rem;">
+                Cancelling this reservation will release Room {{ reservation.room.room_number }} back to available status.
+            </p>
+            <form action="{% url 'reservation_cancel' reservation.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to cancel this booking?');">
+                    <i class="fa-solid fa-ban"></i> Cancel Reservation
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

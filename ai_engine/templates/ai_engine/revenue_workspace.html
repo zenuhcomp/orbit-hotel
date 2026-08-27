@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AI Revenue Management System{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid #10b981;">
+                <i class="fa-solid fa-chart-line"></i> 3-MODE AUTONOMOUS PRICING ENGINE
+            </span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">AI Dynamic Revenue Workspace</h1>
+            <p style="color: var(--text-secondary);">Real-time demand pace scanning, RevPAR yield optimization, and multi-channel rate parity.</p>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+            <form action="{% url 'ai_revenue' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #2563eb, #1d4ed8);">
+                    <i class="fa-solid fa-bolt"></i> Deploy AI Dynamic Rates (All Channels)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3 Modes Banner -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div class="card" style="border-top: 4px solid #64748b;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h4 style="font-size: 1rem; font-weight: 700;">1. Advisory Mode</h4>
+                <span class="badge badge-secondary">Passive</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">AI suggests rate changes with full rationale; human revenue manager approves before syncing.</p>
+        </div>
+        <div class="card" style="border-top: 4px solid var(--warning);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h4 style="font-size: 1rem; font-weight: 700;">2. Controlled Automation</h4>
+                <span class="badge badge-warning">Guardrails</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">AI automatically tunes rates within ±15% threshold; larger deviations require 1-click confirmation.</p>
+        </div>
+        <div class="card" style="border-top: 4px solid var(--brand);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h4 style="font-size: 1rem; font-weight: 700;">3. Autonomous Mode</h4>
+                <span class="badge badge-primary">Active</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">Continuous 24/7 dynamic pricing adjustments synchronized across OTAs, GDS, and direct web booking.</p>
+        </div>
+    </div>
+
+    <!-- AI Recommendations Table -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.15rem; font-weight: 700;"><i class="fa-solid fa-wand-magic-sparkles" style="color: var(--brand);"></i> Live AI Yield Recommendations</h3>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">Current Occupancy Pace: <strong>{{ occupancy_rate }}%</strong></span>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Room Category</th>
+                        <th>Standard Base</th>
+                        <th>AI Dynamic Rate</th>
+                        <th>Multiplier</th>
+                        <th>AI Rationale & Market Factors</th>
+                        <th>Confidence</th>
+                        <th>Projected Gain</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in recommendations %}
+                    <tr>
+                        <td><strong>{{ rec.room_type_name }}</strong></td>
+                        <td style="color: var(--text-muted);">${{ rec.base_price }}</td>
+                        <td style="font-weight: 800; font-size: 1.05rem; color: var(--brand);">${{ rec.recommended_price }}</td>
+                        <td><span class="badge badge-primary">x{{ rec.multiplier }}</span></td>
+                        <td style="font-size: 0.85rem; color: var(--text-secondary);">{{ rec.reason }}</td>
+                        <td><span class="badge badge-success">{{ rec.confidence|floatformat:2 }}</span></td>
+                        <td style="font-weight: 700; color: var(--success);">{{ rec.est_revpar_impact }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No rate recommendations at this time.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Active Dynamic Rate Plans Table -->
+    <div class="card">
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;"><i class="fa-solid fa-calendar-days"></i> Active Deployed Dynamic Rate Plans</h3>
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Rate Plan Name</th>
+                        <th>Room Type</th>
+                        <th>Date Range</th>
+                        <th>Effective Rate / Multiplier</th>
+                        <th>Min Stay</th>
+                        <th>Origin</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for plan in rate_plans %}
+                    <tr>
+                        <td><strong>{{ plan.name }}</strong></td>
+                        <td>{{ plan.room_type.name }}</td>
+                        <td>{{ plan.start_date }} &rarr; {{ plan.end_date }}</td>
+                        <td><strong>${{ plan.override_price|default:"Dynamic" }}</strong> (x{{ plan.multiplier }})</td>
+                        <td>{{ plan.min_stay_nights }} night(s)</td>
+                        <td>
+                            {% if plan.ai_generated %}
+                            <span class="badge badge-primary"><i class="fa-solid fa-robot"></i> AI Generated</span>
+                            {% else %}
+                            <span class="badge badge-secondary">Manual Rule</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">No active rate plans. Click 'Deploy AI Dynamic Rates' above to auto-generate.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}About HotelHub Pro{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">HotelHub Pro Enterprise System</h1>
+        <p class="page-subtitle">Production-grade Hotel Management Platform architecture and adopted capabilities.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title"><i class="fa-solid fa-shield-halved" style="color: var(--brand);"></i> System Architecture & Unified Capabilities</h2>
+    </div>
+    <div style="font-size: 0.95rem; line-height: 1.7; color: var(--text-secondary);">
+        <p style="margin-bottom: 1rem;">
+            <strong>HotelHub Pro</strong> has been engineered by evaluating and integrating the strongest domain features from multiple hotel software architectures into a clean, modern, production-ready Django web application.
+        </p>
+
+        <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 1.5rem 0 0.5rem;">Adopted Enterprise Features</h3>
+        <ul style="margin-left: 1.5rem; margin-bottom: 1.5rem;">
+            <li><strong>Room & Facilities Hierarchy:</strong> Multi-floor support, categorised room types (capacity, bed configurations), and add-on amenities pricing (Ocean view, Jacuzzi, Breakfast).</li>
+            <li><strong>Operational Stay Lifecycle:</strong> Distinct reservation confirmation, keycard check-in with advance deposit, and checkout duration settling.</li>
+            <li><strong>Automated Turnaround & Housekeeping:</strong> Automatic cleaning task scheduling upon checkout and 1-click room status restoration.</li>
+            <li><strong>Maintenance Ticketing:</strong> Priority-based repair dispatching (HVAC, plumbing, electrical) with room availability auto-locking.</li>
+            <li><strong>Dining & Extra Services Billing:</strong> Real-time room service and add-on orders instantly synced to the guest's ledger.</li>
+            <li><strong>Itemized Invoicing & Multi-Method Payments:</strong> Complete tax calculation, partial and full payment recording, and printable letterhead receipts.</li>
+            <li><strong>Staff Role Permissions:</strong> Role-based separation for Management, Reception, Housekeeping, Maintenance, and Billing.</li>
+            <li><strong>Guest Inquiries:</strong> Public guest contact desk with staff inbox management.</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

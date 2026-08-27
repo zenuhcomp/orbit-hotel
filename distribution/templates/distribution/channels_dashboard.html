@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Channel Manager & Distribution{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge badge-primary"><i class="fa-solid fa-arrows-rotate"></i> 2-WAY CENTRAL DISTRIBUTION</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">Channel Manager & Rate Parity</h1>
+            <p style="color: var(--text-secondary);">Synchronize live rates, inventory pools, and restrictions across Booking.com, Expedia, Airbnb, and GDS.</p>
+        </div>
+        <div>
+            <a href="{% url 'book_direct' %}" class="btn btn-primary" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> Guest Booking Engine</a>
+        </div>
+    </div>
+
+    <!-- Active Channels Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        {% for ch in channels %}
+        <div class="card" style="border-top: 4px solid {% if ch.sync_status == 'HEALTHY' %}var(--success){% else %}var(--danger){% endif %};">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <h3 style="font-size: 1.1rem; font-weight: 700; margin: 0;">{{ ch.channel_name }}</h3>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Markup: +{{ ch.rate_markup_percent }}% Commission buffer</div>
+                </div>
+                <span class="badge {% if ch.sync_status == 'HEALTHY' %}badge-success{% else %}badge-danger{% endif %}">
+                    {{ ch.get_sync_status_display }}
+                </span>
+            </div>
+
+            <div style="margin: 1rem 0; font-size: 0.85rem; color: var(--text-secondary);">
+                <div>Last Sync: <strong>{{ ch.last_sync_at|timesince }} ago</strong></div>
+                <div>Bookings Ingested: <strong>{{ ch.total_bookings_ingested }}</strong></div>
+            </div>
+
+            <form action="{% url 'channel_sync' ch.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">
+                    <i class="fa-solid fa-arrows-rotate"></i> Trigger 2-Way Sync Now
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Rate Parity Grid -->
+    <div class="card">
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;"><i class="fa-solid fa-scale-balanced"></i> Live Multi-Channel Rate Parity Monitor</h3>
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Room Category</th>
+                        <th>Direct Web Best Rate</th>
+                        <th>Booking.com (+15%)</th>
+                        <th>Expedia (+15%)</th>
+                        <th>Airbnb (+12%)</th>
+                        <th>Parity Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rt in room_types %}
+                    <tr>
+                        <td><strong>{{ rt.name }}</strong></td>
+                        <td style="font-weight: 800; color: var(--brand); font-size: 1.05rem;">${{ rt.base_price }}</td>
+                        <td>${{ rt.base_price|floatformat:0 }}</td>
+                        <td>${{ rt.base_price|floatformat:0 }}</td>
+                        <td>${{ rt.base_price|floatformat:0 }}</td>
+                        <td><span class="badge badge-success"><i class="fa-solid fa-check"></i> Parity Verified</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

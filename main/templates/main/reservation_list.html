@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Reservations & Bookings{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Reservations & Bookings</h1>
+        <p class="page-subtitle">Track and manage guest reservations, check-ins, stays, and cancellations.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'reservation_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> New Reservation</a>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" style="display: flex; width: 100%; gap: 1rem; flex-wrap: wrap;">
+        <div class="filter-group">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search guest name, email, or room...">
+        </div>
+        <div class="filter-group">
+            <select name="status">
+                <option value="">All Booking Statuses</option>
+                {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+        {% if search_query or selected_status %}
+        <a href="{% url 'reservation_list' %}" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Booking ID</th>
+                <th>Guest</th>
+                <th>Room</th>
+                <th>Check-In</th>
+                <th>Check-Out</th>
+                <th>Nights</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for res in reservations %}
+            <tr>
+                <td><strong>#{{ res.id }}</strong></td>
+                <td>
+                    <a href="{% url 'guest_detail' res.guest.id %}">
+                        <strong>{{ res.guest.get_full_name }}</strong>
+                    </a>
+                    {% if res.guest.vip_status %}
+                    <span class="badge badge-vip">VIP</span>
+                    {% endif %}
+                    <br><small style="color: var(--text-muted);">{{ res.guest.phone_number }}</small>
+                </td>
+                <td>
+                    <a href="{% url 'room_detail' res.room.id %}">
+                        <strong>Room {{ res.room.room_number }}</strong>
+                    </a>
+                    <br><small style="color: var(--text-muted);">{{ res.room.room_type.name }}</small>
+                </td>
+                <td>{{ res.check_in_date|date:"M d, Y" }}</td>
+                <td>{{ res.check_out_date|date:"M d, Y" }}</td>
+                <td>{{ res.get_nights }} night{{ res.get_nights|pluralize }}</td>
+                <td><span class="badge badge-{{ res.status|lower }}">{{ res.get_status_display }}</span></td>
+                <td><strong>${{ res.estimated_total }}</strong></td>
+                <td>
+                    <div style="display: flex; gap: 0.35rem;">
+                        <a href="{% url 'reservation_detail' res.id %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-eye"></i> Details</a>
+                        {% if res.can_check_in %}
+                        <a href="{% url 'reservation_detail' res.id %}" class="btn btn-success btn-sm"><i class="fa-solid fa-key"></i> Check In</a>
+                        {% elif res.can_check_out %}
+                        <a href="{% url 'reservation_detail' res.id %}" class="btn btn-danger btn-sm"><i class="fa-solid fa-door-closed"></i> Check Out</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No reservations found matching your criteria.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -4,80 +4,431 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %} {% endblock title %} | Hotel Management</title>
+    <title>{% block title %}Dashboard{% endblock title %} | ORBIT — AI-Native Hospitality OS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
-    <header>
-        <h1>HOTELHUB</h1>
+    <header class="top-header">
+        <div class="nav-container">
+            <!-- Brand & Active Property Indicator -->
+            <div class="brand-property-group">
+                <a href="{% url 'dashboard' %}" class="brand-logo">
+                    <i class="fa-solid fa-satellite-dish"></i>
+                    <span>ORBIT</span>
+                </a>
+                {% if user.is_authenticated %}
+                <span class="nav-slash">/</span>
+                <div class="property-pill" title="Active Enterprise Property">
+                    <span class="property-live-dot"></span>
+                    <span class="property-title">{{ current_property.name|default:"Grand Horizon Resort & Spa" }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if user.is_authenticated %}
+            <!-- Concise Enterprise Hubs -->
+            <ul class="nav-hubs">
+                <!-- 1. Operations Hub -->
+                <li class="nav-item">
+                    <button class="nav-hub-btn">
+                        <span>Operations</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="mega-dropdown">
+                        <div class="dropdown-grid">
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-calendar-check"></i> Stay Lifecycle</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'dashboard' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-chart-pie"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Operations Desk</span>
+                                                <span class="dropdown-desc">Arrivals, departures & occupancy</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'reservation_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-calendar-days"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Reservations</span>
+                                                <span class="dropdown-desc">Stays, dates & folio balance</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'central_task_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-list-check"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Central Task Bus</span>
+                                                <span class="dropdown-desc">Cross-department SLAs & routing</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-door-open"></i> Rooms & Facilities</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'room_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-key"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Room Fleet</span>
+                                                <span class="dropdown-desc">Visual grid & real-time statuses</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'housekeeping_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-broom"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Housekeeping</span>
+                                                <span class="dropdown-desc">Turnaround queue & maid routing</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'maintenance_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-wrench"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Engineering</span>
+                                                <span class="dropdown-desc">Preventative repairs & tickets</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                <!-- 2. AI Hub -->
+                <li class="nav-item">
+                    <button class="nav-hub-btn ai-special">
+                        <i class="fa-solid fa-brain" style="font-size: 0.8rem;"></i>
+                        <span>AI</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="mega-dropdown wide-dropdown">
+                        <div class="dropdown-grid">
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Autonomous Agents</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'ai_command_center' %}" class="dropdown-link">
+                                            <div class="dropdown-icon" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa;"><i class="fa-solid fa-shield-halved"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Command Center</span>
+                                                <span class="dropdown-desc">10-Agent status & Approvals</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'ai_receptionist' %}" class="dropdown-link">
+                                            <div class="dropdown-icon" style="background: rgba(147, 51, 234, 0.2); color: #c084fc;"><i class="fa-solid fa-comments"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">AI Reception Concierge</span>
+                                                <span class="dropdown-desc">24/7 conversational multi-lingual chat</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'ai_revenue' %}" class="dropdown-link">
+                                            <div class="dropdown-icon" style="background: rgba(16, 185, 129, 0.2); color: #34d399;"><i class="fa-solid fa-chart-line"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Dynamic Revenue (RMS)</span>
+                                                <span class="dropdown-desc">3-mode dynamic yield pricing</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-diagram-project"></i> Graph, Models & Logs</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'ai_knowledge_graph' %}" class="dropdown-link">
+                                            <div class="dropdown-icon" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24;"><i class="fa-solid fa-circle-nodes"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Knowledge Graph</span>
+                                                <span class="dropdown-desc">Semantic multi-hop explorer</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'ai_conversational_bi' %}" class="dropdown-link">
+                                            <div class="dropdown-icon" style="background: rgba(6, 182, 212, 0.2); color: #22d3ee;"><i class="fa-solid fa-chart-simple"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Conversational BI</span>
+                                                <span class="dropdown-desc">Natural language queries & synthesis</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'ai_configurations' %}" class="dropdown-link">
+                                            <div class="dropdown-icon" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;"><i class="fa-solid fa-sliders"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Model Providers (Gemini, Claude, GPT, Ollama)</span>
+                                                <span class="dropdown-desc">Interchangeable LLM routing & keys</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'ai_audit_trail' %}" class="dropdown-link">
+                                            <div class="dropdown-icon" style="background: rgba(239, 68, 68, 0.2); color: #f87171;"><i class="fa-solid fa-fingerprint"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Governance Audit Trail</span>
+                                                <span class="dropdown-desc">5-level human-in-the-loop audit logs</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                <!-- 3. Commerce Hub -->
+                <li class="nav-item">
+                    <button class="nav-hub-btn">
+                        <span>Commerce</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="mega-dropdown">
+                        <div class="dropdown-grid">
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-users"></i> Guest & Loyalty</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'guest_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-address-book"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Guest CRM</span>
+                                                <span class="dropdown-desc">VIP profiles & 360° stay history</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'loyalty_dashboard' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-crown"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Loyalty Program</span>
+                                                <span class="dropdown-desc">Tier ledger & churn risk</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'service_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-bell-concierge"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Add-on Services</span>
+                                                <span class="dropdown-desc">Spa, airport transfers, tours</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-utensils"></i> F&B & Events</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'dining_pos' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-receipt"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Restaurant Table POS</span>
+                                                <span class="dropdown-desc">Floorplan & room folio billing</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'events_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Banqueting & Events</span>
+                                                <span class="dropdown-desc">BEOs, catering & scheduling</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'invoice_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Invoices & Billing</span>
+                                                <span class="dropdown-desc">Folio settlement & multi-payments</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                <!-- 4. Distribution Hub -->
+                <li class="nav-item">
+                    <button class="nav-hub-btn">
+                        <span>Distribution</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="mega-dropdown">
+                        <div class="dropdown-grid">
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-arrows-rotate"></i> Channels & Night Audit</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'channel_dashboard' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-globe"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">2-Way Channel Manager</span>
+                                                <span class="dropdown-desc">OTAs, GDS sync & rate parity</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'book_direct' %}" target="_blank" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Direct Booking Engine</span>
+                                                <span class="dropdown-desc">Commission-free guest booking</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'night_audit' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-moon"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Night Audit Engine</span>
+                                                <span class="dropdown-desc">Automated day-end closeout</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div>
+                                <div class="dropdown-section-title"><i class="fa-solid fa-microchip"></i> Smart Hotel & Stocks</div>
+                                <ul class="dropdown-links">
+                                    <li>
+                                        <a href="{% url 'iot_dashboard' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-temperature-half"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">IoT Telemetry & Eco-Mode</span>
+                                                <span class="dropdown-desc">HVAC, Locks & energy savings</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'inventory_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Inventory & Par Stock</span>
+                                                <span class="dropdown-desc">Linens, F&B and purchase orders</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'inquiry_list' %}" class="dropdown-link">
+                                            <div class="dropdown-icon"><i class="fa-solid fa-envelope"></i></div>
+                                            <div class="dropdown-text">
+                                                <span class="dropdown-title">Guest Inquiries Inbox</span>
+                                                <span class="dropdown-desc">Concierge messages & leads</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+            {% endif %}
+
+            <!-- Right Utility Menu -->
+            <div class="nav-utility">
+                {% if user.is_authenticated %}
+                <a href="{% url 'ai_command_center' %}" class="ai-live-pulse" title="10 AI Autonomous Agents Operating">
+                    <span class="pulse-dot"></span>
+                    <span>AI Active</span>
+                </a>
+
+                <!-- User Profile Dropdown -->
+                <div class="user-profile-menu">
+                    <div class="user-btn">
+                        <div class="user-avatar">{{ user.username|make_list|first|upper }}</div>
+                        <span>{{ user.username }}</span>
+                        <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem;"></i>
+                    </div>
+                    <div class="user-dropdown">
+                        <div style="padding: 0.4rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 0.4rem;">
+                            <div style="font-weight: 700; font-size: 0.85rem; color: #fff;">{{ user.get_full_name|default:user.username }}</div>
+                            <div style="font-size: 0.72rem; color: #94a3b8;">Grand Horizon Resort • Miami Beach</div>
+                        </div>
+                        <a href="{% url 'mobile_staff' %}"><i class="fa-solid fa-mobile-screen" style="color: #60a5fa;"></i> Staff Mobile PWA</a>
+                        <a href="{% url 'mobile_manager' %}"><i class="fa-solid fa-user-tie" style="color: #a855f7;"></i> GM Mobile Hub</a>
+                        <a href="{% url 'profile' %}"><i class="fa-solid fa-gear" style="color: #94a3b8;"></i> System Settings</a>
+                        <a href="{% url 'staff_list' %}"><i class="fa-solid fa-users-gear" style="color: #94a3b8;"></i> Staff Directory</a>
+                        <form action="{% url 'logout' %}" method="post" style="margin: 0; padding: 0;">
+                            {% csrf_token %}
+                            <button type="submit" class="logout-item"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <a href="{% url 'contact_us' %}" class="nav-hub-btn"><i class="fa-solid fa-comment-dots"></i> Guest Contact</a>
+                <a href="{% url 'login' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-right-to-bracket"></i> Staff Login</a>
+                {% endif %}
+            </div>
+        </div>
     </header>
 
-<nav>
-    <ul>
-        <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
-        {% if user.is_authenticated %}
-        <li><a href="{% url 'room_list' %}">Room List</a></li>
-        <li><a href="{% url 'guest_list' %}">Guest List</a></li>
-        <li><a href="{% url 'reservation_list' %}">reservation List</a></li>
-        <li><a href="{% url 'room_create' %}">Create Room</a></li>
-        <li><a href="{% url 'guest_create' %}">Create Guest</a></li>
-        <li><a href="{% url 'reservation_create' %}">Create Reservation</a></li>
-        <li><a href="{% url 'profile' %}">Profile</a></li>
-        <li><a href="{% url 'logout'%}?next={% url 'login' %}">Logout</a></li>
-        {% else %}
-        <li><a href="{% url 'login'%}?next={{request.path}}">Login</a></li>
+    <main class="main-wrapper">
+        {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
         {% endif %}
-    </ul>
-</nav>
 
-
-    <main>
         {% block content %}
         {% endblock %}
-        {% block pagination %}
-    {% if is_paginated %}
-        <ul class="pagination">
 
+        {% block pagination %}
+        {% if is_paginated %}
+        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 2rem;">
             {% if page_obj.has_previous %}
-                <li class="page-item">
-                    <a class="page-link" href="{{ request.path }}?page={{ page_obj.previous_page_number }}" aria-label="Previous">
-                        <span aria-hidden="true">&laquo;</span>
-                    </a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="{{ request.path }}?page={{ page_obj.previous_page_number }}">
-                        {{ page_obj.previous_page_number }}
-                    </a>
-                </li>
+            <a class="btn btn-secondary btn-sm" href="?page=1">&laquo; First</a>
+            <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">Previous</a>
             {% endif %}
 
-            <li class="page-item">
-                <a class="page-link active" href="#">
-                    {{ page_obj.number }}
-                </a>
-            </li>
+            <span class="btn btn-primary btn-sm" style="cursor: default;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
 
             {% if page_obj.has_next %}
-                <li class="page-item">
-                    <a class="page-link" href="{{ request.path }}?page={{ page_obj.next_page_number }}">
-                        {{ page_obj.next_page_number }}
-                    </a>
-                </li>
-                <li class="page-item">
-                    <a class="page-link" href="{{ request.path }}?page={{ page_obj.next_page_number }}" aria-label="Next">
-                        <span aria-hidden="true">&raquo;</span>
-                    </a>
-                </li>
+            <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Next</a>
+            <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a>
             {% endif %}
-
-        </ul>
-    {% endif %}
-{% endblock %}
-
+        </div>
+        {% endif %}
+        {% endblock %}
     </main>
 
     <footer>
-        &#169; created by <a class="linky" href="{% url 'modd' %}">MODD</a>
+        <div style="max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>&copy; 2026 <strong>ORBIT</strong> AI-Native Hospitality OS. All rights reserved.</div>
+            <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.85rem;">
+                <a href="{% url 'book_direct' %}"><i class="fa-solid fa-hotel"></i> Guest Booking</a>
+                <a href="{% url 'mobile_staff' %}"><i class="fa-solid fa-mobile-screen"></i> Staff PWA</a>
+                <a href="{% url 'mobile_manager' %}"><i class="fa-solid fa-user-tie"></i> GM Mobile</a>
+                <a href="{% url 'ai_conversational_bi' %}"><i class="fa-solid fa-sparkles"></i> AI BI</a>
+                <a href="{% url 'night_audit' %}"><i class="fa-solid fa-moon"></i> Night Audit</a>
+                <a href="{% url 'modd' %}">System Arch</a>
+            </div>
+        </div>
     </footer>
 </body>
 </html>

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Hotel Services & Add-Ons{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hotel Services & Dining Menu</h1>
+        <p class="page-subtitle">Catalog of billable extra services, room dining, transport, spa, and valet amenities.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'service_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add New Service</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Service Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Pricing Unit</th>
+                <th>Description</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in services %}
+            <tr>
+                <td><strong>{{ s.name }}</strong></td>
+                <td><span class="badge" style="background: var(--bg-surface-alt); color: var(--text-primary);">{{ s.category.name }}</span></td>
+                <td><strong style="color: var(--brand); font-size: 1.1rem;">${{ s.price }}</strong></td>
+                <td>{{ s.get_unit_type_display }}</td>
+                <td>{{ s.description|default:"-" }}</td>
+                <td>
+                    {% if s.is_active %}
+                    <span class="badge badge-available">Active</span>
+                    {% else %}
+                    <span class="badge badge-unpaid">Disabled</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No hotel services registered yet.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

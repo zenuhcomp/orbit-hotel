@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            Invoice {{ invoice.invoice_number }}
+            <span class="badge badge-{{ invoice.status|lower }}">{{ invoice.get_status_display }}</span>
+        </h1>
+        <p class="page-subtitle">Issued on {{ invoice.issue_date|date:"F j, Y" }} &bull; Due by {{ invoice.due_date|date:"F j, Y" }}</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'invoice_list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> All Invoices</a>
+        <a href="{% url 'reservation_detail' invoice.reservation.id %}" class="btn btn-secondary"><i class="fa-solid fa-bed"></i> Booking #{{ invoice.reservation.id }}</a>
+        <a href="{% url 'invoice_print' invoice.id %}" target="_blank" class="btn btn-primary"><i class="fa-solid fa-print"></i> Print Invoice</a>
+    </div>
+</div>
+
+<div class="dashboard-columns">
+    <!-- Left Column: Itemized Invoice Breakdown -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-list-check" style="color: var(--brand);"></i> Itemized Charges</h2>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item Description</th>
+                            <th>Quantity / Duration</th>
+                            <th>Rate</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Room Charges -->
+                        <tr>
+                            <td>
+                                <strong>Room {{ invoice.reservation.room.room_number }} Accommodation</strong>
+                                <br><small style="color: var(--text-muted);">{{ invoice.reservation.room.room_type.name }}</small>
+                            </td>
+                            <td>{{ invoice.reservation.get_nights }} night{{ invoice.reservation.get_nights|pluralize }}</td>
+                            <td>${{ invoice.reservation.room.price_per_night }}</td>
+                            <td><strong>${{ invoice.room_charges }}</strong></td>
+                        </tr>
+
+                        <!-- Amenities Charges -->
+                        {% if invoice.amenities_charges > 0 %}
+                        <tr>
+                            <td>
+                                <strong>Room Amenities & Features</strong>
+                                <br><small style="color: var(--text-muted);">{{ invoice.reservation.room.get_amenities_list }}</small>
+                            </td>
+                            <td>{{ invoice.reservation.get_nights }} night{{ invoice.reservation.get_nights|pluralize }}</td>
+                            <td>${{ invoice.reservation.room.get_total_amenities_addon }}</td>
+                            <td><strong>${{ invoice.amenities_charges }}</strong></td>
+                        </tr>
+                        {% endif %}
+
+                        <!-- Service Orders -->
+                        {% for order in service_orders %}
+                        <tr>
+                            <td>
+                                <strong>{{ order.service.name }}</strong>
+                                <br><small style="color: var(--text-muted);">Ordered on {{ order.ordered_at|date:"M d, g:i a" }}</small>
+                            </td>
+                            <td>{{ order.quantity }}x</td>
+                            <td>${{ order.unit_price }}</td>
+                            <td><strong>${{ order.total_price }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals Calculation -->
+            <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+                <div class="invoice-totals">
+                    <div class="total-row">
+                        <span>Room Subtotal</span>
+                        <strong>${{ invoice.room_charges }}</strong>
+                    </div>
+                    {% if invoice.amenities_charges > 0 %}
+                    <div class="total-row">
+                        <span>Amenities</span>
+                        <strong>${{ invoice.amenities_charges }}</strong>
+                    </div>
+                    {% endif %}
+                    {% if invoice.service_charges > 0 %}
+                    <div class="total-row">
+                        <span>Extra Services</span>
+                        <strong>${{ invoice.service_charges }}</strong>
+                    </div>
+                    {% endif %}
+                    <div class="total-row">
+                        <span>Tax / VAT ({{ invoice.tax_rate }}%)</span>
+                        <strong>${{ invoice.tax_amount }}</strong>
+                    </div>
+                    <div class="total-row grand-total">
+                        <span>Grand Total</span>
+                        <span>${{ invoice.total_amount }}</span>
+                    </div>
+                    <div class="total-row" style="color: var(--success); margin-top: 0.5rem;">
+                        <span>Paid to Date</span>
+                        <strong>${{ invoice.paid_amount }}</strong>
+                    </div>
+                    <div class="total-row" style="color: {% if invoice.balance_due > 0 %}var(--danger){% else %}var(--success){% endif %}; font-size: 1.1rem; font-weight: 800;">
+                        <span>Balance Due</span>
+                        <span>${{ invoice.balance_due }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment History -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color: var(--brand);"></i> Payment Transactions</h2>
+            </div>
+            {% if payments %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Receipt ID</th>
+                            <th>Date / Time</th>
+                            <th>Method</th>
+                            <th>Transaction #</th>
+                            <th>Amount Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in payments %}
+                        <tr>
+                            <td>#{{ p.id }}</td>
+                            <td>{{ p.payment_date|date:"M d, Y, g:i a" }}</td>
+                            <td><span class="badge badge-paid">{{ p.get_payment_method_display }}</span></td>
+                            <td>{{ p.transaction_id|default:"Cash Receipt" }}</td>
+                            <td><strong style="color: var(--success); font-size: 1.05rem;">${{ p.amount }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem;">No payments recorded for this invoice yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Record Payment & Guest Details -->
+    <div>
+        <!-- Guest Details -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-user" style="color: var(--brand);"></i> Billed Guest</h2>
+            </div>
+            <p style="font-size: 1.1rem; font-weight: 700;">
+                <a href="{% url 'guest_detail' invoice.guest.id %}">{{ invoice.guest.get_full_name }}</a>
+                {% if invoice.guest.vip_status %}
+                <span class="badge badge-vip">VIP</span>
+                {% endif %}
+            </p>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                {{ invoice.guest.email }}<br>
+                {{ invoice.guest.phone_number }}<br>
+                {{ invoice.guest.address }}
+            </p>
+        </div>
+
+        <!-- Record Payment Form -->
+        {% if invoice.balance_due > 0 %}
+        <div class="card" style="border: 2px solid var(--brand);">
+            <div class="card-header">
+                <h2 class="card-title" style="color: var(--brand);"><i class="fa-solid fa-credit-card"></i> Settle Payment</h2>
+            </div>
+            <form action="{% url 'payment_create' invoice.id %}" method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label">Payment Amount ($)</label>
+                    {{ payment_form.amount }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Payment Method</label>
+                    {{ payment_form.payment_method }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Transaction ID / Reference (Optional)</label>
+                    {{ payment_form.transaction_id }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Remarks</label>
+                    {{ payment_form.notes }}
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%;"><i class="fa-solid fa-check"></i> Record Payment</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="card" style="background: var(--success-bg); border: 1px solid var(--success-border); text-align: center;">
+            <i class="fa-solid fa-circle-check" style="color: var(--success); font-size: 2.5rem; margin-bottom: 0.5rem;"></i>
+            <h3 style="color: #065f46; font-size: 1.15rem; font-weight: 800;">Fully Paid</h3>
+            <p style="color: #047857; font-size: 0.9rem;">This invoice has zero remaining balance.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

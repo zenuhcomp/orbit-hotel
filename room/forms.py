@@ -1,14 +1,46 @@
 from django import forms
+from .models import Room, RoomType, Floor, Amenity
 
-class BookingForm(forms.Form):
-    guest_name = forms.CharField(max_length=100, label='Guest Name')
-    check_in_date = forms.DateField(label='Check-in Date')
-    check_out_date = forms.DateField(label='Check-out Date')
 
-    def clean(self):
-        cleaned_data = super().clean()
-        check_in_date = cleaned_data.get('check_in_date')
-        check_out_date = cleaned_data.get('check_out_date')
+class RoomForm(forms.ModelForm):
+    class Meta:
+        model = Room
+        fields = ['room_number', 'floor', 'room_type', 'price_per_night', 'capacity', 'status', 'amenities', 'image', 'description', 'is_active']
+        widgets = {
+            'amenities': forms.CheckboxSelectMultiple(),
+            'description': forms.Textarea(attrs={'rows': 3}),
+        }
 
-        if check_in_date and check_out_date and check_out_date <= check_in_date:
-            raise forms.ValidationError("Check-out date must be after check-in date")
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'room_type' in self.fields:
+            self.fields['room_type'].empty_label = 'Select Room Type'
+        if 'floor' in self.fields:
+            self.fields['floor'].empty_label = 'Select Floor (Optional)'
+
+
+class RoomTypeForm(forms.ModelForm):
+    class Meta:
+        model = RoomType
+        fields = ['name', 'code', 'base_price', 'max_adults', 'max_children', 'bed_type', 'description']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 3}),
+        }
+
+
+class FloorForm(forms.ModelForm):
+    class Meta:
+        model = Floor
+        fields = ['floor_number', 'name', 'description']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 2}),
+        }
+
+
+class AmenityForm(forms.ModelForm):
+    class Meta:
+        model = Amenity
+        fields = ['name', 'icon', 'price', 'description']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 2}),
+        }

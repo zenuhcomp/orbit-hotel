@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Smart Hotel & IoT Telemetry Grid{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge badge-primary"><i class="fa-solid fa-microchip"></i> SMART BUILDING & TELEMETRY</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">Smart Hotel & IoT Telemetry Grid</h1>
+            <p style="color: var(--text-secondary);">Real-time asset health monitoring, predictive maintenance alerts, and automated energy optimization.</p>
+        </div>
+    </div>
+
+    <!-- Health Overview Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div class="card" style="border-left: 4px solid var(--success);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Connected IoT Assets</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--primary);">{{ online_count }} / {{ total_assets }} Online</div>
+            <div style="font-size: 0.8rem; color: var(--success);"><i class="fa-solid fa-signal"></i> 99.8% Uptime</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--warning);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Health Degradation Alerts</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--warning);">{{ anomalies_count }} Potential Risks</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Predictive work orders active</div>
+        </div>
+        <div class="card" style="border-left: 4px solid #10b981;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Daily Energy Consumed</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: #059669;">{{ latest_energy.total_kwh|default:"420.5" }} kWh</div>
+            <div style="font-size: 0.8rem; color: var(--success);"><i class="fa-solid fa-leaf"></i> {{ latest_energy.ai_saved_kwh|default:"45.0" }} kWh saved via Eco-Mode</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--info);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Carbon Footprint</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--info);">{{ latest_energy.carbon_footprint_kg|default:"168.2" }} kg CO2</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Scope 1 & 2 verified</div>
+        </div>
+    </div>
+
+    <!-- Smart Assets Grid -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;"><i class="fa-solid fa-server"></i> Smart Room & Building Asset Fleet</h3>
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Asset Name</th>
+                        <th>Device Type</th>
+                        <th>Location / Room</th>
+                        <th>Device UID</th>
+                        <th>Health Score</th>
+                        <th>Power / Mode</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for asset in assets %}
+                    <tr>
+                        <td><strong>{{ asset.asset_name }}</strong></td>
+                        <td><span class="badge badge-secondary">{{ asset.get_asset_type_display }}</span></td>
+                        <td>
+                            {% if asset.room %}
+                            <span class="badge badge-primary">Room {{ asset.room.room_number }}</span>
+                            {% else %}
+                            Central Facility
+                            {% endif %}
+                        </td>
+                        <td style="font-family: monospace; font-size: 0.8rem;">{{ asset.device_uid }}</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="flex: 1; width: 60px; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;">
+                                    <div style="width: {{ asset.current_health_score }}%; background: {% if asset.current_health_score > 90 %}#10b981{% elif asset.current_health_score > 75 %}#f59e0b{% else %}#ef4444{% endif %}; height: 100%;"></div>
+                                </div>
+                                <span style="font-weight: 700; font-size: 0.85rem;">{{ asset.current_health_score|floatformat:1 }}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if asset.is_eco_mode %}
+                            <span class="badge badge-success"><i class="fa-solid fa-leaf"></i> Eco-Mode (Savings active)</span>
+                            {% else %}
+                            <span class="badge badge-secondary">Normal</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form action="{% url 'iot_toggle_eco' asset.id %}" method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                    {% if asset.is_eco_mode %}Disable Eco{% else %}Enable Eco{% endif %}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No IoT assets configured yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

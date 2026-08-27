@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Inquiry Received{% endblock title %}
+
+{% block content %}
+<div class="form-card" style="text-align: center; padding: 3.5rem 2rem;">
+    <i class="fa-solid fa-circle-check" style="font-size: 3.5rem; color: var(--success); margin-bottom: 1rem;"></i>
+    <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.5rem;">Message Received!</h1>
+    <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto 2rem; font-size: 1rem;">
+        Thank you for contacting HotelHub. Our concierge front desk team has received your message and will respond shortly via email or phone.
+    </p>
+    <a href="{% url 'dashboard' %}" class="btn btn-primary"><i class="fa-solid fa-house"></i> Return to Home</a>
+</div>
+{% endblock %}

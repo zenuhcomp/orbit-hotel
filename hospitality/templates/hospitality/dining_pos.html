@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}F&B POS & Table Management{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge badge-primary"><i class="fa-solid fa-utensils"></i> FOOD & BEVERAGE COMMERCE</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">Restaurant POS & Table Management</h1>
+            <p style="color: var(--text-secondary);">Live dining room floorplan, menu ordering, and direct room folio charging.</p>
+        </div>
+    </div>
+
+    <!-- Main 2-Column POS Layout -->
+    <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem;">
+        
+        <!-- Left: Floorplan Tables Grid & Menu -->
+        <div>
+            <div class="card" style="margin-bottom: 2rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-chair"></i> Dining Room Tables</h3>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem;">
+                    {% for table in tables %}
+                    <div class="card" style="text-align: center; padding: 1rem; cursor: pointer; border: 2px solid {% if table.is_occupied %}var(--danger){% else %}var(--success){% endif %};" onclick="selectTable('{{ table.id }}', '{{ table.table_number }}')">
+                        <i class="fa-solid fa-utensils" style="font-size: 1.5rem; color: {% if table.is_occupied %}var(--danger){% else %}var(--success){% endif %}; margin-bottom: 0.5rem;"></i>
+                        <h4 style="font-size: 1rem; font-weight: 700; margin: 0;">Table {{ table.table_number }}</h4>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Seats {{ table.capacity }} ({{ table.location_area }})</div>
+                        <span class="badge {% if table.is_occupied %}badge-danger{% else %}badge-success{% endif %}" style="font-size: 0.65rem; margin-top: 0.5rem;">
+                            {% if table.is_occupied %}Occupied{% else %}Available{% endif %}
+                        </span>
+                    </div>
+                    {% empty %}
+                    <div style="color: var(--text-muted);">No tables registered yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Active Orders List -->
+            <div class="card">
+                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-receipt"></i> Active Kitchen Orders</h3>
+                <div style="overflow-x: auto;">
+                    <table class="data-table" style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Order #</th>
+                                <th>Destination</th>
+                                <th>Items / Notes</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in active_orders %}
+                            <tr>
+                                <td><strong>#{{ order.id }}</strong></td>
+                                <td>
+                                    {% if order.room_number %}
+                                    <span class="badge badge-primary">Room {{ order.room_number }}</span>
+                                    {% elif order.table %}
+                                    <span class="badge badge-secondary">Table {{ order.table.table_number }}</span>
+                                    {% else %}
+                                    Takeaway
+                                    {% endif %}
+                                </td>
+                                <td style="font-size: 0.85rem;">{{ order.notes|truncatechars:40 }}</td>
+                                <td style="font-weight: 700; color: var(--brand);">${{ order.total_amount }}</td>
+                                <td><span class="badge badge-warning">{{ order.get_status_display }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">No active kitchen orders.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Fast Order Form & Room Biller -->
+        <div>
+            <div class="card" style="position: sticky; top: 80px;">
+                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-cash-register"></i> New Order & Room Bill</h3>
+
+                <form method="post" action="{% url 'dining_pos' %}">
+                    {% csrf_token %}
+                    
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Select Table (Optional)</label>
+                        <select name="table_id" id="tableSelect" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                            <option value="">-- No Table (Room Service / Takeaway) --</option>
+                            {% for table in tables %}
+                            <option value="{{ table.id }}">Table {{ table.table_number }} ({{ table.location_area }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Bill Directly to Checked-In Room (Optional)</label>
+                        <select name="reservation_id" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                            <option value="">-- Direct Cash / Card Payment --</option>
+                            {% for res in active_reservations %}
+                            <option value="{{ res.id }}">Room {{ res.room.room_number }} - {{ res.guest.get_full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.5rem;">Select Menu Items</label>
+                        <div style="max-height: 180px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem;">
+                            {% for item in menu_items %}
+                            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 4px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                                <span><input type="checkbox" name="items" value="{{ item.id }}" style="margin-right: 0.5rem;"> {{ item.name }}</span>
+                                <strong>${{ item.price }}</strong>
+                            </label>
+                            {% empty %}
+                            <div style="color: var(--text-muted); font-size: 0.8rem;">No menu items listed.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Special Notes</label>
+                        <input type="text" name="notes" placeholder="e.g. Extra spicy, allergy alert..." class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-weight: 700;">
+                        <i class="fa-solid fa-check"></i> Place & Bill Order
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectTable(tableId, tableNumber) {
+    const sel = document.getElementById('tableSelect');
+    sel.value = tableId;
+}
+</script>
+{% endblock %}

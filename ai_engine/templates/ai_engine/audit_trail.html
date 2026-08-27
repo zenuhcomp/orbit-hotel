@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}AI Governance Audit Trail{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge badge-secondary"><i class="fa-solid fa-shield-halved"></i> 5-LEVEL GOVERNANCE LOG</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">AI Governance & Audit Trail</h1>
+            <p style="color: var(--text-secondary);">Immutable verification log of all autonomous and human-approved AI operational decisions.</p>
+        </div>
+        <div>
+            <a href="{% url 'ai_command_center' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Command Center</a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card" style="margin-bottom: 1.5rem; padding: 1rem 1.5rem;">
+        <form method="get" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+            <div style="flex: 1; min-width: 200px;">
+                <select name="status" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <option value="">All Statuses</option>
+                    {% for st, label in status_choices %}
+                    <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <select name="agent_type" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <option value="">All Agents</option>
+                    {% for code, label in agent_choices %}
+                    <option value="{{ code }}" {% if selected_agent == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filter Logs</button>
+            <a href="{% url 'ai_audit_trail' %}" class="btn btn-secondary btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <!-- Audit Logs Table -->
+    <div class="card">
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Agent Domain</th>
+                        <th>Trigger Event</th>
+                        <th>Proposed Action & Rationale</th>
+                        <th>Autonomy</th>
+                        <th>Status</th>
+                        <th>Approver</th>
+                        <th>Impact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in audit_logs %}
+                    <tr>
+                        <td style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap;">
+                            {{ log.created_at|date:"M d, H:i" }}
+                        </td>
+                        <td>
+                            <span class="badge badge-primary" style="font-size: 0.75rem;">{{ log.agent.get_agent_type_display|truncatechars:20 }}</span>
+                        </td>
+                        <td style="font-size: 0.85rem; font-weight: 600;">{{ log.trigger_event }}</td>
+                        <td style="font-size: 0.85rem;">
+                            <strong>{{ log.proposed_action_title }}</strong>
+                            <div style="color: var(--text-secondary); font-size: 0.75rem;">{{ log.reasoning_summary|truncatechars:80 }}</div>
+                        </td>
+                        <td><span class="badge badge-secondary">L{{ log.autonomy_level_used }}</span></td>
+                        <td>
+                            {% if log.status == 'APPROVED' %}<span class="badge badge-success">Approved</span>
+                            {% elif log.status == 'EXECUTED_AUTONOMOUSLY' %}<span class="badge badge-primary">Autonomous</span>
+                            {% elif log.status == 'PENDING_APPROVAL' %}<span class="badge badge-warning">Pending</span>
+                            {% elif log.status == 'REJECTED' %}<span class="badge badge-danger">Rejected</span>
+                            {% else %}<span class="badge badge-secondary">{{ log.status }}</span>{% endif %}
+                        </td>
+                        <td style="font-size: 0.85rem;">{{ log.approver.username|default:"Autonomous" }}</td>
+                        <td style="font-weight: 700; color: var(--brand); font-size: 0.85rem;">
+                            {% if log.financial_impact_estimate > 0 %}+${{ log.financial_impact_estimate }}{% else %}&mdash;{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">No audit records found matching criteria.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

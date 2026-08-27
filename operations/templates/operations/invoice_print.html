@@ -1,0 +1,118 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice {{ invoice.invoice_number }} - HotelHub</title>
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+    <style>
+        body { background: #fff; }
+    </style>
+</head>
+<body onload="window.print();">
+    <div class="invoice-box">
+        <div class="invoice-header">
+            <div>
+                <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a;">HOTELHUB RESORT & SUITES</h1>
+                <p style="color: #64748b; font-size: 0.9rem; margin-top: 0.25rem;">
+                    100 Luxury Avenue, Oceanfront District<br>
+                    Tel: +1 (800) 555-HOTEL &bull; billing@hotelhub.com
+                </p>
+            </div>
+            <div class="invoice-meta">
+                <h2 style="font-size: 1.5rem; font-weight: 800; color: #2563eb;">INVOICE / FOLIO</h2>
+                <p style="font-size: 0.95rem; font-weight: 700; color: #0f172a;">{{ invoice.invoice_number }}</p>
+                <p style="font-size: 0.85rem; color: #64748b;">Issue Date: {{ invoice.issue_date|date:"F j, Y" }}</p>
+                <p style="font-size: 0.85rem; color: #64748b;">Status: <strong style="text-transform: uppercase;">{{ invoice.get_status_display }}</strong></p>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; margin-bottom: 2rem; background: #f8fafc; padding: 1rem 1.5rem; border-radius: 8px;">
+            <div>
+                <h3 style="font-size: 0.85rem; text-transform: uppercase; color: #64748b;">Billed To</h3>
+                <p style="font-size: 1.1rem; font-weight: 700; color: #0f172a;">{{ invoice.guest.get_full_name }}</p>
+                <p style="font-size: 0.85rem; color: #475569;">
+                    Email: {{ invoice.guest.email }}<br>
+                    Phone: {{ invoice.guest.phone_number }}<br>
+                    ID: {{ invoice.guest.government_id }} ({{ invoice.guest.get_id_type_display }})
+                </p>
+            </div>
+            <div style="text-align: right;">
+                <h3 style="font-size: 0.85rem; text-transform: uppercase; color: #64748b;">Stay Details</h3>
+                <p style="font-size: 1.1rem; font-weight: 700; color: #0f172a;">Room {{ invoice.reservation.room.room_number }} ({{ invoice.reservation.room.room_type.name }})</p>
+                <p style="font-size: 0.85rem; color: #475569;">
+                    Check-In: {{ invoice.reservation.check_in_date|date:"M d, Y" }}<br>
+                    Check-Out: {{ invoice.reservation.check_out_date|date:"M d, Y" }}<br>
+                    Duration: {{ invoice.reservation.get_nights }} Nights
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive invoice-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th>Qty / Nights</th>
+                        <th>Unit Rate</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Room Accommodation (Room {{ invoice.reservation.room.room_number }})</td>
+                        <td>{{ invoice.reservation.get_nights }}</td>
+                        <td>${{ invoice.reservation.room.price_per_night }}</td>
+                        <td>${{ invoice.room_charges }}</td>
+                    </tr>
+                    {% if invoice.amenities_charges > 0 %}
+                    <tr>
+                        <td>Room Amenities Package ({{ invoice.reservation.room.get_amenities_list }})</td>
+                        <td>{{ invoice.reservation.get_nights }}</td>
+                        <td>${{ invoice.reservation.room.get_total_amenities_addon }}</td>
+                        <td>${{ invoice.amenities_charges }}</td>
+                    </tr>
+                    {% endif %}
+                    {% for order in invoice.reservation.service_orders.all %}
+                    <tr>
+                        <td>{{ order.service.name }}</td>
+                        <td>{{ order.quantity }}x</td>
+                        <td>${{ order.unit_price }}</td>
+                        <td>${{ order.total_price }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-top: 1.5rem;">
+            <div style="font-size: 0.85rem; color: #64748b; max-width: 350px;">
+                <p><strong>Payment Terms & Notes:</strong></p>
+                <p>Thank you for choosing HotelHub Resort. All balances must be settled in full upon departure. For inquiries regarding this statement, please contact guest reception.</p>
+            </div>
+            <div class="invoice-totals" style="width: 300px;">
+                <div class="total-row">
+                    <span>Subtotal</span>
+                    <strong>${{ invoice.room_charges|add:invoice.amenities_charges|add:invoice.service_charges }}</strong>
+                </div>
+                <div class="total-row">
+                    <span>Tax ({{ invoice.tax_rate }}%)</span>
+                    <strong>${{ invoice.tax_amount }}</strong>
+                </div>
+                <div class="total-row grand-total">
+                    <span>Total Amount</span>
+                    <span>${{ invoice.total_amount }}</span>
+                </div>
+                <div class="total-row" style="color: #10b981; margin-top: 0.5rem;">
+                    <span>Paid to Date</span>
+                    <strong>${{ invoice.paid_amount }}</strong>
+                </div>
+                <div class="total-row" style="font-size: 1.1rem; font-weight: 800; color: #0f172a;">
+                    <span>Balance Due</span>
+                    <span>${{ invoice.balance_due }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

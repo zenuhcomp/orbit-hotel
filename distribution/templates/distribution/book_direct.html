@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Book Your Luxury Stay | HotelHub Direct{% endblock %}
+
+{% block content %}
+<div class="content-container" style="max-width: 1000px;">
+    <!-- Hero Banner -->
+    <div class="card" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #fff; text-align: center; padding: 3rem 1.5rem; border: none; margin-bottom: 2rem; box-shadow: var(--shadow-lg);">
+        <span class="badge" style="background: rgba(96, 165, 250, 0.2); color: #93c5fd; border: 1px solid #3b82f6; margin-bottom: 1rem;">
+            <i class="fa-solid fa-sparkles"></i> BEST RATE GUARANTEE • DIRECT BOOKING
+        </span>
+        <h1 style="font-size: 2.5rem; font-weight: 800; margin-bottom: 0.5rem; letter-spacing: -0.02em;">Experience Pure Hospitality</h1>
+        <p style="font-size: 1.1rem; color: #94a3b8; max-width: 600px; margin: 0 auto 1.5rem auto;">Book directly with us to enjoy complimentary high-speed Wi-Fi, late checkout priority, and exclusive dining credits.</p>
+    </div>
+
+    <!-- Booking Form -->
+    <div class="card" style="margin-bottom: 2rem; box-shadow: var(--shadow-md);">
+        <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.5rem;"><i class="fa-solid fa-calendar-check" style="color: var(--brand);"></i> Reserve Your Stay</h3>
+
+        <form method="post" action="{% url 'book_direct' %}">
+            {% csrf_token %}
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Check-in Date</label>
+                    <input type="date" name="check_in" value="{{ default_checkin }}" required class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Check-out Date</label>
+                    <input type="date" name="check_out" value="{{ default_checkout }}" required class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Select Room Category</label>
+                    <select name="room_type" required class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        {% for rt in room_types %}
+                        <option value="{{ rt.id }}">{{ rt.name }} — ${{ rt.base_price }}/night (Up to {{ rt.max_adults }} adults)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Promo Code</label>
+                    <input type="text" name="promo_code" placeholder="e.g. SUMMER2026" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); text-transform: uppercase;">
+                </div>
+            </div>
+
+            <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color-subtle);">Guest Contact Information</h4>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">First Name</label>
+                    <input type="text" name="first_name" required placeholder="Alexander" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Last Name</label>
+                    <input type="text" name="last_name" required placeholder="Wright" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Email Address</label>
+                    <input type="email" name="email" required placeholder="alex@example.com" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.25rem;">Phone Number</label>
+                    <input type="text" name="phone" placeholder="+1 555-0199" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem; font-size: 1.05rem; font-weight: 700;">
+                <i class="fa-solid fa-lock"></i> Confirm Instant Direct Reservation
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

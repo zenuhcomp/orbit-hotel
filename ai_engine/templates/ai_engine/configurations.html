@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Interchangeable AI Model Configurations & Providers{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge" style="background: rgba(124, 58, 237, 0.15); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.3);">
+                <i class="fa-solid fa-sliders"></i> INTERCHANGEABLE MODEL KERNEL
+            </span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">AI Model Providers & Routing</h1>
+            <p style="color: var(--text-secondary);">Seamlessly swap between Gemini, Anthropic Claude, OpenAI, OpenCode, and local Ollama without modifying agent process flows.</p>
+        </div>
+        <div>
+            <a href="#add-provider-section" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add Custom AI Provider</a>
+        </div>
+    </div>
+
+    <!-- Active Global Default Banner -->
+    <div class="card" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95)); border: 1px solid rgba(96, 165, 250, 0.3); margin-bottom: 2rem; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #2563eb, #7c3aed); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: #fff; box-shadow: 0 0 16px rgba(37, 99, 235, 0.5);">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; letter-spacing: 0.05em;">Global Active Default Provider</div>
+                    <h2 style="font-size: 1.35rem; font-weight: 800; color: #fff; margin: 0.2rem 0;">
+                        {{ active_default.name|default:"Google Gemini 1.5 Flash" }}
+                    </h2>
+                    <div style="font-size: 0.85rem; color: #93c5fd;">
+                        Model: <code style="background: rgba(255,255,255,0.1); padding: 0.15rem 0.4rem; border-radius: 4px; color: #67e8f9;">{{ active_default.model_name|default:"gemini-1.5-flash" }}</code>
+                        • Architecture: <strong>{{ active_default.get_provider_type_display|default:"Google Gemini" }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span class="badge badge-success" style="padding: 0.4rem 0.75rem; font-size: 0.8rem;">
+                    <i class="fa-solid fa-circle-check"></i> Operating Live Across 10 Agents
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supported Provider Grid -->
+    <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 1.25rem;"><i class="fa-solid fa-cubes" style="color: var(--brand);"></i> Configured Model Providers</h3>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+        {% for p in providers %}
+        <div class="card" style="position: relative; border-top: 4px solid {% if p.is_active_default %}#3b82f6{% else %}var(--border-color){% endif %}; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                    <div>
+                        <span class="badge badge-secondary" style="font-size: 0.7rem;">{{ p.get_provider_type_display }}</span>
+                        <h4 style="font-size: 1.1rem; font-weight: 800; margin: 0.35rem 0 0.15rem 0;">{{ p.name }}</h4>
+                    </div>
+                    {% if p.is_active_default %}
+                    <span class="badge badge-primary"><i class="fa-solid fa-star"></i> ACTIVE</span>
+                    {% endif %}
+                </div>
+
+                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                    <div>Target Model: <code style="font-weight: 700; color: var(--brand);">{{ p.model_name }}</code></div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        {% if p.api_endpoint %}Endpoint: {{ p.api_endpoint }}{% else %}Cloud Managed API Gateway{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 0.5rem; margin-top: 1rem; border-top: 1px solid var(--border-color-subtle); padding-top: 1rem;">
+                {% if not p.is_active_default %}
+                <form action="{% url 'ai_provider_set_default' p.id %}" method="post" style="flex: 1;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">
+                        <i class="fa-solid fa-toggle-on"></i> Set Active
+                    </button>
+                </form>
+                {% else %}
+                <button class="btn btn-secondary btn-sm" disabled style="flex: 1; cursor: default; opacity: 0.7;">
+                    <i class="fa-solid fa-check"></i> Current Default
+                </button>
+                {% endif %}
+
+                <form action="{% url 'ai_provider_test' p.id %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm" title="Test Connection Ping">
+                        <i class="fa-solid fa-signal"></i> Test
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Agent Specific Model Routing Table -->
+    <div class="card" style="margin-bottom: 2.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h3 style="font-size: 1.15rem; font-weight: 800; margin: 0;"><i class="fa-solid fa-route" style="color: #8b5cf6;"></i> Domain Agent Model Routing</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">Assign specialized models to specific domain tasks (e.g. lightweight models for Reception, reasoning models for Revenue & Finance).</p>
+            </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Domain Agent</th>
+                        <th>Current Assigned Model Provider</th>
+                        <th>Autonomy</th>
+                        <th>Actions</th>
+                        <th>Re-Route Provider</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for agent in agents %}
+                    <tr>
+                        <td>
+                            <strong>{{ agent.get_agent_type_display }}</strong>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">{{ agent.total_actions_count }} tasks processed</div>
+                        </td>
+                        <td>
+                            {% if agent.provider %}
+                            <span class="badge badge-purple"><i class="fa-solid fa-microchip"></i> {{ agent.provider.name }} ({{ agent.provider.model_name }})</span>
+                            {% else %}
+                            <span class="badge badge-secondary"><i class="fa-solid fa-globe"></i> Global Default ({{ active_default.name|default:"Gemini" }})</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge badge-primary">Level {{ agent.autonomy_level }}</span></td>
+                        <td>{{ agent.total_actions_count }} actions</td>
+                        <td>
+                            <form action="{% url 'ai_agent_assign_provider' agent.id %}" method="post" style="display: flex; gap: 0.5rem; align-items: center;">
+                                {% csrf_token %}
+                                <select name="provider_id" class="form-control" style="padding: 0.35rem 0.6rem; font-size: 0.8rem; border-radius: var(--radius-xs); border: 1px solid var(--border-color);">
+                                    <option value="">-- Inherit Global Default --</option>
+                                    {% for p in providers %}
+                                    <option value="{{ p.id }}" {% if agent.provider.id == p.id %}selected{% endif %}>{{ p.name }} ({{ p.model_name }})</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add Custom Provider Form -->
+    <div id="add-provider-section" class="card">
+        <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 1.25rem;"><i class="fa-solid fa-plus-circle" style="color: var(--brand);"></i> Register New AI Model Provider</h3>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem;">Plug in any OpenAI-compatible API, custom LLM gateway, or private self-hosted endpoint without breaking operational workflows.</p>
+
+        <form method="post" action="{% url 'ai_configurations' %}">
+            {% csrf_token %}
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.35rem;">Provider Display Name</label>
+                    <input type="text" name="name" required placeholder="e.g. DeepSeek R1 On-Premises" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.35rem;">Provider Architecture Type</label>
+                    <select name="provider_type" required class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                        {% for code, label in supported_types.items %}
+                        <option value="{{ code }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.35rem;">Target Model Identifier</label>
+                    <input type="text" name="model_name" required placeholder="e.g. deepseek-r1, llama3.2:3b, gpt-4o" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+
+                <div>
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.35rem;">API Key (Optional / Env fallback)</label>
+                    <input type="password" name="api_key" placeholder="sk-..." class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+
+                <div style="grid-column: 1 / -1;">
+                    <label style="font-weight: 600; font-size: 0.85rem; display: block; margin-bottom: 0.35rem;">Custom API Base URL Endpoint (Optional)</label>
+                    <input type="url" name="api_endpoint" placeholder="e.g. http://localhost:11434, https://api.deepseek.com/v1" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                <input type="checkbox" name="is_active_default" id="is_active_default">
+                <label for="is_active_default" style="font-size: 0.85rem; font-weight: 600;">Set this provider as the immediate Active Default for all agents</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="font-weight: 700; padding: 0.75rem 1.5rem;">
+                <i class="fa-solid fa-check"></i> Register AI Model Provider
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Housekeeping Tasks{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Housekeeping & Cleaning Operations</h1>
+        <p class="page-subtitle">Track room cleaning, turnover inspections, deep sanitization, and housekeeping assignments.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'housekeeping_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Schedule Cleaning</a>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" style="display: flex; width: 100%; gap: 1rem; flex-wrap: wrap;">
+        <div class="filter-group">
+            <select name="status">
+                <option value="">All Task Statuses</option>
+                {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <select name="priority">
+                <option value="">All Priorities</option>
+                {% for code, label in priority_choices %}
+                <option value="{{ code }}" {% if selected_priority == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+        {% if selected_status or selected_priority %}
+        <a href="{% url 'housekeeping_list' %}" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Room</th>
+                <th>Task Type</th>
+                <th>Priority</th>
+                <th>Assigned Staff</th>
+                <th>Scheduled Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr>
+                <td>
+                    <a href="{% url 'room_detail' task.room.id %}"><strong>Room {{ task.room.room_number }}</strong></a>
+                    <br><small style="color: var(--text-muted);">{{ task.room.room_type.name }}</small>
+                </td>
+                <td><strong>{{ task.get_task_type_display }}</strong></td>
+                <td>
+                    {% if task.priority == 'URGENT' %}
+                    <span class="badge" style="background: var(--danger-bg); color: #991b1b; border: 1px solid var(--danger-border);">URGENT</span>
+                    {% elif task.priority == 'HIGH' %}
+                    <span class="badge" style="background: var(--warning-bg); color: #92400e; border: 1px solid var(--warning-border);">HIGH</span>
+                    {% else %}
+                    <span class="badge" style="background: var(--bg-surface-alt); color: var(--text-secondary);">{{ task.get_priority_display }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if task.assigned_staff %}
+                    {{ task.assigned_staff.user.get_full_name|default:task.assigned_staff.staff_id }}
+                    {% else %}
+                    <span style="color: var(--text-muted);">Unassigned</span>
+                    {% endif %}
+                </td>
+                <td>{{ task.scheduled_date|date:"M d, Y" }}</td>
+                <td><span class="badge badge-{{ task.status|lower }}">{{ task.get_status_display }}</span></td>
+                <td>
+                    <div style="display: flex; gap: 0.35rem;">
+                        {% if task.status != 'COMPLETED' %}
+                        <form action="{% url 'housekeeping_complete' task.id %}" method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-sm"><i class="fa-solid fa-check"></i> Complete & Release</button>
+                        </form>
+                        {% endif %}
+                        <a href="{% url 'housekeeping_edit' task.id %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-pen"></i></a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    No housekeeping tasks found matching filters.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

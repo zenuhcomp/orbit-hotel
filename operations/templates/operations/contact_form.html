@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Guest Inquiries & Contact{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Contact Hotel Reception & Concierge</h1>
+        <p class="page-subtitle">Have questions about rooms, group reservations, weddings, or dining? Send us a message.</p>
+    </div>
+</div>
+
+<div class="form-card">
+    <form method="post">
+        {% csrf_token %}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label class="form-label">Your Full Name <span style="color: var(--danger);">*</span></label>
+                {{ form.name }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address <span style="color: var(--danger);">*</span></label>
+                {{ form.email }}
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1rem;">
+            <div class="form-group">
+                <label class="form-label">Phone Number</label>
+                {{ form.phone }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Subject <span style="color: var(--danger);">*</span></label>
+                {{ form.subject }}
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Message / Request Details <span style="color: var(--danger);">*</span></label>
+            {{ form.message }}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-paper-plane"></i> Submit Inquiry</button>
+    </form>
+</div>
+{% endblock %}

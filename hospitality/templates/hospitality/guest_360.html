@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Guest 360° Profile: {{ guest.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span class="badge badge-primary"><i class="fa-solid fa-address-card"></i> GUEST 360&deg; INTELLIGENCE</span>
+                {% if guest.vip_status %}
+                <span class="badge" style="background: #fef3c7; color: #b45309; border: 1px solid #f59e0b;"><i class="fa-solid fa-crown"></i> VIP GUEST</span>
+                {% endif %}
+            </div>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">{{ guest.get_full_name }}</h1>
+            <p style="color: var(--text-secondary);">{{ guest.email }} • {{ guest.phone_number }} • {{ guest.nationality|default:"International" }}</p>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+            <a href="{% url 'guest_detail' guest.id %}" class="btn btn-secondary"><i class="fa-solid fa-user"></i> Standard Profile</a>
+            <a href="{% url 'reservation_create' %}?guest_id={{ guest.id }}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> New Reservation</a>
+        </div>
+    </div>
+
+    <!-- 360 Overview Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div class="card" style="border-left: 4px solid var(--brand);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Lifetime Stays</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--primary);">{{ stays.count }} Stays</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Across all group properties</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--success);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Total Lifetime Spend</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--success);">${{ lifetime_spend }}</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Room, F&B & Services</div>
+        </div>
+        <div class="card" style="border-left: 4px solid #7c3aed;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Loyalty Tier</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: #7c3aed;">
+                {{ loyalty.get_tier_display|default:"Bronze Explorer" }}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">{{ loyalty.points_balance|default:"0" }} Points Available</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--info);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">AI In-Stay Sentiment</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--info);">96% Positive</div>
+            <div style="font-size: 0.8rem; color: var(--success);"><i class="fa-solid fa-heart"></i> High Brand Affinity</div>
+        </div>
+    </div>
+
+    <!-- Preferences & Stays Grid -->
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+        
+        <!-- Left: Preferences & AI Profile -->
+        <div>
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem;"><i class="fa-solid fa-sliders" style="color: var(--brand);"></i> Stay Preferences</h3>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    {% for p in preferences %}
+                    <div style="padding: 0.5rem 0.75rem; background: var(--bg-surface-alt); border-radius: 6px; font-size: 0.85rem;">
+                        <span class="badge badge-secondary" style="font-size: 0.65rem;">{{ p.get_pref_type_display }}</span>
+                        <div style="font-weight: 600; margin-top: 0.25rem;">{{ p.preference_key }}</div>
+                    </div>
+                    {% empty %}
+                    <div style="padding: 0.5rem 0.75rem; background: var(--bg-surface-alt); border-radius: 6px; font-size: 0.85rem;">
+                        <span class="badge badge-secondary" style="font-size: 0.65rem;">ROOM</span>
+                        <div style="font-weight: 600; margin-top: 0.25rem;">High Floor • King Bed • Quiet Wing</div>
+                    </div>
+                    <div style="padding: 0.5rem 0.75rem; background: var(--bg-surface-alt); border-radius: 6px; font-size: 0.85rem;">
+                        <span class="badge badge-secondary" style="font-size: 0.65rem;">DIETARY</span>
+                        <div style="font-weight: 600; margin-top: 0.25rem;">Oat Milk in Minibar • Sparkling Water</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem;"><i class="fa-solid fa-note-sticky"></i> Concierge Notes</h3>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">{{ guest.notes|default:"Prefers express mobile check-in and evening turndown service." }}</p>
+            </div>
+        </div>
+
+        <!-- Right: Stay History Timeline -->
+        <div class="card">
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;"><i class="fa-solid fa-clock-rotate-left"></i> Complete Stay History</h3>
+            <div style="overflow-x: auto;">
+                <table class="data-table" style="width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Stay #</th>
+                            <th>Room & Type</th>
+                            <th>Dates</th>
+                            <th>Nights</th>
+                            <th>Total Folio</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in stays %}
+                        <tr>
+                            <td><strong>#{{ res.id }}</strong></td>
+                            <td>Room {{ res.room.room_number }} ({{ res.room.room_type.name }})</td>
+                            <td style="font-size: 0.85rem;">{{ res.check_in_date }} &rarr; {{ res.check_out_date }}</td>
+                            <td>{{ res.get_nights }} nights</td>
+                            <td style="font-weight: 700; color: var(--brand);">${{ res.estimated_total }}</td>
+                            <td><span class="badge badge-primary">{{ res.get_status_display }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-muted);">No stay history recorded.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Central Task Management{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge badge-primary"><i class="fa-solid fa-list-check"></i> CROSS-DEPARTMENT WORKFLOW ENGINE</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">Central Task Orchestrator</h1>
+            <p style="color: var(--text-secondary);">Unified task assignments, SLAs, cross-department handoffs, and AI-generated checklists.</p>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card" style="margin-bottom: 1.5rem; padding: 1rem 1.5rem;">
+        <form method="get" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+            <div style="flex: 1; min-width: 180px;">
+                <select name="department" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <option value="">All Departments</option>
+                    {% for code, label in dept_choices %}
+                    <option value="{{ code }}" {% if selected_dept == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 180px;">
+                <select name="priority" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <option value="">All Priorities</option>
+                    {% for code, label in priority_choices %}
+                    <option value="{{ code }}" {% if selected_priority == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 180px;">
+                <select name="status" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <option value="">All Statuses</option>
+                    {% for code, label in status_choices %}
+                    <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filter Tasks</button>
+            <a href="{% url 'central_task_list' %}" class="btn btn-secondary btn-sm">Reset</a>
+        </form>
+    </div>
+
+    <!-- Tasks Table -->
+    <div class="card">
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Task Title</th>
+                        <th>Department</th>
+                        <th>Priority</th>
+                        <th>Assigned Staff</th>
+                        <th>Origin</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr>
+                        <td><strong>{{ task.title }}</strong></td>
+                        <td><span class="badge badge-secondary">{{ task.get_department_display }}</span></td>
+                        <td>
+                            {% if task.priority == 'URGENT' %}<span class="badge badge-danger">Urgent</span>
+                            {% elif task.priority == 'HIGH' %}<span class="badge badge-warning">High</span>
+                            {% else %}<span class="badge badge-secondary">{{ task.priority }}</span>{% endif %}
+                        </td>
+                        <td>{{ task.assigned_to.user.get_full_name|default:"Unassigned" }}</td>
+                        <td>
+                            {% if task.ai_generated %}
+                            <span class="badge badge-primary"><i class="fa-solid fa-robot"></i> AI Dispatched</span>
+                            {% else %}
+                            <span class="badge badge-secondary">Manual Staff</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if task.status == 'COMPLETED' %}
+                            <span class="badge badge-success">Completed</span>
+                            {% elif task.status == 'IN_PROGRESS' %}
+                            <span class="badge badge-warning">In Progress</span>
+                            {% else %}
+                            <span class="badge badge-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 0.8rem; color: var(--text-muted);">{{ task.created_at|date:"M d, H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No central tasks matching criteria.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

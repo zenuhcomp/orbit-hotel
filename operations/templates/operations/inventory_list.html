@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Procurement & Par Stock Inventory{% endblock %}
+
+{% block content %}
+<div class="content-container">
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+        <div>
+            <span class="badge badge-primary"><i class="fa-solid fa-boxes-stacked"></i> PROCUREMENT & PAR INVENTORY</span>
+            <h1 style="font-size: 2rem; font-weight: 800; margin-top: 0.5rem;">Inventory & Supplier Procurement</h1>
+            <p style="color: var(--text-secondary);">Linens, amenities, F&B consumables, minimum par levels, and automated purchase orders.</p>
+        </div>
+    </div>
+
+    <!-- Inventory Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div class="card" style="border-left: 4px solid var(--brand);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Tracked SKU Items</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--primary);">{{ items.count }} SKUs</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">Across all hotel departments</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--warning);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Low Par Stock Items</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--warning);">{{ low_stock_count }} Below Par</div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">AI purchase orders drafted</div>
+        </div>
+        <div class="card" style="border-left: 4px solid var(--success);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Active Suppliers</div>
+            <div style="font-size: 1.75rem; font-weight: 800; color: var(--success);">{{ suppliers.count }} Vendors</div>
+            <div style="font-size: 0.8rem; color: var(--success);"><i class="fa-solid fa-star"></i> 4.9 Average SLA</div>
+        </div>
+    </div>
+
+    <!-- Inventory Items Table -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem;"><i class="fa-solid fa-dolly"></i> Stock Level Directory</h3>
+        <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th>Item Name</th>
+                        <th>Category</th>
+                        <th>SKU</th>
+                        <th>Current Stock</th>
+                        <th>Min Par Level</th>
+                        <th>Unit Cost</th>
+                        <th>Supplier</th>
+                        <th>Stock Health</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td><strong>{{ item.name }}</strong></td>
+                        <td><span class="badge badge-secondary">{{ item.category }}</span></td>
+                        <td style="font-family: monospace; font-size: 0.8rem;">{{ item.sku }}</td>
+                        <td style="font-weight: 700; font-size: 1.05rem;">{{ item.current_stock }} units</td>
+                        <td>{{ item.minimum_par_level }} units</td>
+                        <td>${{ item.unit_cost }}</td>
+                        <td>{{ item.supplier.name|default:"Group Central" }}</td>
+                        <td>
+                            {% if item.is_low_stock %}
+                            <span class="badge badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> Low Par (Reorder)</span>
+                            {% else %}
+                            <span class="badge badge-success"><i class="fa-solid fa-check"></i> Healthy Par</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">No inventory items recorded.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Room Inventory{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Room Inventory & Management</h1>
+        <p class="page-subtitle">Manage hotel rooms, real-time availability, room categories, and floor allocations.</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'roomtype_list' %}" class="btn btn-secondary"><i class="fa-solid fa-layer-group"></i> Room Types</a>
+        <a href="{% url 'amenity_list' %}" class="btn btn-secondary"><i class="fa-solid fa-star"></i> Amenities</a>
+        <a href="{% url 'floor_list' %}" class="btn btn-secondary"><i class="fa-solid fa-building"></i> Floors</a>
+        <a href="{% url 'room_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add New Room</a>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" style="display: flex; width: 100%; gap: 1rem; flex-wrap: wrap;">
+        <div class="filter-group">
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search room # or description...">
+        </div>
+        <div class="filter-group">
+            <select name="status">
+                <option value="">All Statuses</option>
+                {% for code, label in status_choices %}
+                <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <select name="room_type">
+                <option value="">All Room Types</option>
+                {% for t in room_types %}
+                <option value="{{ t.id }}" {% if selected_room_type == t.id|stringformat:"i" %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <select name="floor">
+                <option value="">All Floors</option>
+                {% for f in floors %}
+                <option value="{{ f.id }}" {% if selected_floor == f.id|stringformat:"i" %}selected{% endif %}>{{ f.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+        {% if search_query or selected_status or selected_room_type or selected_floor %}
+        <a href="{% url 'room_list' %}" class="btn btn-secondary"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Visual Cards Grid -->
+<div class="rooms-grid">
+    {% for room in rooms %}
+    <div class="room-card">
+        <div class="room-header">
+            <span class="room-number">Room {{ room.room_number }}</span>
+            <span class="badge badge-{{ room.status|lower }}">{{ room.get_status_display }}</span>
+        </div>
+        <div class="room-body">
+            <div class="room-price">${{ room.price_per_night }} <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: normal;">/ night</span></div>
+            <p style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);">
+                {{ room.room_type.name }} &bull; {{ room.floor.name|default:"General" }}
+            </p>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                <i class="fa-solid fa-user-group"></i> Max Capacity: {{ room.capacity }} guests ({{ room.room_type.bed_type }})
+            </p>
+            
+            {% if room.amenities.all %}
+            <div class="room-amenities">
+                {% for a in room.amenities.all %}
+                <span class="amenity-chip"><i class="fa-solid fa-{{ a.icon|default:'check' }}"></i> {{ a.name }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        <div class="room-footer">
+            <a href="{% url 'room_detail' room.id %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-circle-info"></i> View</a>
+            {% if room.status == 'AVAILABLE' %}
+            <a href="{% url 'reservation_create' %}?room_id={{ room.id }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-calendar-plus"></i> Book Now</a>
+            {% else %}
+            <a href="{% url 'room_edit' room.id %}" class="btn btn-secondary btn-sm"><i class="fa-solid fa-pen"></i> Edit</a>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; background: #fff; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+        <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 1rem;">No rooms match your search filters.</p>
+        <a href="{% url 'room_create' %}" class="btn btn-primary">Add Your First Room</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

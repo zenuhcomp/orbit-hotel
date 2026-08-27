@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}Operational Dashboard{% endblock title %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Operations & Hotel Overview</h1>
+        <p class="page-subtitle">Live occupancy, arrivals, departures, revenue, and housekeeping status for today ({{ today|date:"l, F j, Y" }}).</p>
+    </div>
+    <div class="action-group">
+        <a href="{% url 'reservation_create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> New Reservation</a>
+        <a href="{% url 'guest_create' %}" class="btn btn-secondary"><i class="fa-solid fa-user-plus"></i> New Guest</a>
+    </div>
+</div>
+
+<!-- Primary KPI Grid -->
+<div class="stats-grid">
+    <div class="stat-card stat-green">
+        <div class="stat-label">Available Rooms</div>
+        <div class="stat-value">{{ available_rooms }} <span style="font-size: 1rem; color: var(--text-muted); font-weight: normal;">/ {{ total_rooms }}</span></div>
+        <div class="stat-meta">Ready for immediate check-in</div>
+    </div>
+
+    <div class="stat-card stat-purple">
+        <div class="stat-label">Occupancy Rate</div>
+        <div class="stat-value">{{ occupancy_rate }}%</div>
+        <div class="stat-meta">{{ occupied_rooms }} rooms currently occupied</div>
+    </div>
+
+    <div class="stat-card stat-amber">
+        <div class="stat-label">Housekeeping / Cleaning</div>
+        <div class="stat-value">{{ cleaning_rooms }}</div>
+        <div class="stat-meta">{{ pending_housekeeping }} active cleaning tasks</div>
+    </div>
+
+    <div class="stat-card stat-red">
+        <div class="stat-label">Maintenance / Out of Order</div>
+        <div class="stat-value">{{ maintenance_rooms }}</div>
+        <div class="stat-meta">{{ open_maintenance }} open repair tickets</div>
+    </div>
+
+    <div class="stat-card stat-green">
+        <div class="stat-label">Total Revenue Collected</div>
+        <div class="stat-value">${{ total_revenue }}</div>
+        <div class="stat-meta">${{ pending_balance }} in pending balances</div>
+    </div>
+</div>
+
+<!-- Main Split Dashboard -->
+<div class="dashboard-columns">
+    <!-- Left Column: Operations & Active Movements -->
+    <div>
+        <!-- Today's Arrivals (Expected Check-ins) -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-plane-arrival" style="color: var(--brand);"></i> Today's Expected Arrivals (Check-Ins)</h2>
+                <span class="badge badge-booked">{{ todays_checkins.count }} Guests Expected</span>
+            </div>
+            {% if todays_checkins %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Guest Name</th>
+                            <th>Room</th>
+                            <th>Stay Dates</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in todays_checkins %}
+                        <tr>
+                            <td><strong><a href="{% url 'guest_detail' res.guest.id %}">{{ res.guest.get_full_name }}</a></strong></td>
+                            <td>Room {{ res.room.room_number }} ({{ res.room.room_type.name }})</td>
+                            <td>{{ res.check_in_date|date:"M d" }} - {{ res.check_out_date|date:"M d" }}</td>
+                            <td><span class="badge badge-{{ res.status|lower }}">{{ res.get_status_display }}</span></td>
+                            <td>
+                                {% if res.can_check_in %}
+                                <a href="{% url 'reservation_detail' res.id %}" class="btn btn-success btn-sm"><i class="fa-solid fa-key"></i> Check In</a>
+                                {% else %}
+                                <a href="{% url 'reservation_detail' res.id %}" class="btn btn-secondary btn-sm">View Details</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem; padding: 0.5rem 0;">No pending check-ins scheduled for today.</p>
+            {% endif %}
+        </div>
+
+        <!-- Today's Departures (Expected Check-outs) -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-plane-departure" style="color: var(--warning);"></i> Today's Expected Departures (Check-Outs)</h2>
+                <span class="badge badge-occupied">{{ todays_checkouts.count }} Guests</span>
+            </div>
+            {% if todays_checkouts %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Guest Name</th>
+                            <th>Room</th>
+                            <th>Stay Dates</th>
+                            <th>Balance Due</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in todays_checkouts %}
+                        <tr>
+                            <td><strong><a href="{% url 'guest_detail' res.guest.id %}">{{ res.guest.get_full_name }}</a></strong></td>
+                            <td>Room {{ res.room.room_number }}</td>
+                            <td>{{ res.check_in_date|date:"M d" }} - {{ res.check_out_date|date:"M d" }}</td>
+                            <td>
+                                {% if res.invoice %}
+                                <strong style="color: {% if res.invoice.balance_due > 0 %}var(--danger){% else %}var(--success){% endif %};">${{ res.invoice.balance_due }}</strong>
+                                {% else %}
+                                $0.00
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'reservation_detail' res.id %}" class="btn btn-danger btn-sm"><i class="fa-solid fa-door-closed"></i> Check Out</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-size: 0.9rem; padding: 0.5rem 0;">No active stays scheduled for checkout today.</p>
+            {% endif %}
+        </div>
+
+        <!-- Recent Bookings Table -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left" style="color: var(--brand);"></i> Recent Reservations</h2>
+                <a href="{% url 'reservation_list' %}" class="btn btn-secondary btn-sm">View All Bookings</a>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Guest</th>
+                            <th>Room</th>
+                            <th>Check-In</th>
+                            <th>Check-Out</th>
+                            <th>Status</th>
+                            <th>Estimated Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for res in recent_reservations %}
+                        <tr>
+                            <td>#{{ res.id }}</td>
+                            <td><a href="{% url 'guest_detail' res.guest.id %}"><strong>{{ res.guest.get_full_name }}</strong></a></td>
+                            <td>Room {{ res.room.room_number }}</td>
+                            <td>{{ res.check_in_date|date:"M d, Y" }}</td>
+                            <td>{{ res.check_out_date|date:"M d, Y" }}</td>
+                            <td><span class="badge badge-{{ res.status|lower }}">{{ res.get_status_display }}</span></td>
+                            <td><strong>${{ res.estimated_total }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Quick Action Center & Operational Status -->
+    <div>
+        <!-- Quick Action Menu -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-bolt" style="color: #eab308;"></i> Quick Actions</h2>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <a href="{% url 'reservation_create' %}" class="btn btn-primary" style="justify-content: flex-start;"><i class="fa-solid fa-calendar-plus"></i> New Reservation</a>
+                <a href="{% url 'guest_create' %}" class="btn btn-secondary" style="justify-content: flex-start;"><i class="fa-solid fa-user-plus"></i> Register New Guest</a>
+                <a href="{% url 'room_create' %}" class="btn btn-secondary" style="justify-content: flex-start;"><i class="fa-solid fa-door-plus"></i> Add New Room</a>
+                <a href="{% url 'housekeeping_create' %}" class="btn btn-secondary" style="justify-content: flex-start;"><i class="fa-solid fa-broom"></i> Schedule Housekeeping</a>
+                <a href="{% url 'maintenance_create' %}" class="btn btn-secondary" style="justify-content: flex-start;"><i class="fa-solid fa-wrench"></i> Report Maintenance Ticket</a>
+                <a href="{% url 'service_create' %}" class="btn btn-secondary" style="justify-content: flex-start;"><i class="fa-solid fa-plus-circle"></i> Add Hotel Service</a>
+            </div>
+        </div>
+
+        <!-- Room Status Summary Card -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-chart-simple" style="color: var(--brand);"></i> Room Inventory</h2>
+                <a href="{% url 'room_list' %}" class="btn btn-secondary btn-sm">Manage</a>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><span class="badge badge-available">Available</span> Ready for Check-in</span>
+                    <strong>{{ available_rooms }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><span class="badge badge-occupied">Occupied</span> Active Stays</span>
+                    <strong>{{ occupied_rooms }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><span class="badge badge-cleaning">Cleaning</span> Housekeeping</span>
+                    <strong>{{ cleaning_rooms }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><span class="badge badge-maintenance">Maintenance</span> Under Repair</span>
+                    <strong>{{ maintenance_rooms }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inquiries / Contact Alerts -->
+        {% if new_inquiries > 0 %}
+        <div class="card" style="border-left: 4px solid var(--warning);">
+            <div class="card-header">
+                <h2 class="card-title"><i class="fa-solid fa-bell" style="color: var(--warning);"></i> Guest Inquiries</h2>
+                <span class="badge badge-partial">{{ new_inquiries }} New</span>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                You have {{ new_inquiries }} unread guest inquiry messages waiting for reply.
+            </p>
+            <a href="{% url 'inquiry_list' %}" class="btn btn-secondary btn-sm">Open Inbox</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
